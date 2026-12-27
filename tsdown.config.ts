@@ -8,7 +8,8 @@
  */
 import { defineConfig } from 'tsdown'
 
-const PACKAGE_NAME = 'dsh-redline'
+/** Must match package.json `name`: the shell looks up the client module by package name. */
+export const PACKAGE_NAME = 'dsh-redline-plugin'
 
 /** Module-table specifiers the shell shares; everything else is inlined. */
 const CLIENT_EXTERNALS = ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client']
