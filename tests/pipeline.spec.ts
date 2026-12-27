@@ -7,7 +7,35 @@ import { helperToHostOffsetMs } from '../src/host/helper'
 import { cleanupExpired, recoverIncomplete } from '../src/host/store'
 import { mergeOverlap, mergeWindows, transcribeWav } from '../src/host/transcribe'
 import { parseWav, wavHeader, wavSlice } from '../src/host/wav'
-import type { MarkRecord, TranscriptWindow } from '../src/shared/types'
+import type { MarkRecord, MarkType, TranscriptWindow } from '../src/shared/types'
+
+function riffChunk(id: string, body: Buffer, declaredSize = body.length): Buffer {
+  const header = Buffer.alloc(8)
+  header.write(id, 0, 'ascii')
+  header.writeUInt32LE(declaredSize, 4)
+  const pad = Buffer.alloc(declaredSize % 2)
+  return Buffer.concat([header, body, pad])
+}
+
+function riff(chunks: readonly Buffer[]): Buffer {
+  const body = Buffer.concat(chunks)
+  const head = Buffer.alloc(12)
+  head.write('RIFF', 0, 'ascii')
+  head.writeUInt32LE(4 + body.length, 4)
+  head.write('WAVE', 8, 'ascii')
+  return Buffer.concat([head, body])
+}
+
+function fmtChunk(channels = 1, sampleRate = 16000, bits = 16): Buffer {
+  const body = Buffer.alloc(16)
+  body.writeUInt16LE(1, 0)
+  body.writeUInt16LE(channels, 2)
+  body.writeUInt32LE(sampleRate, 4)
+  body.writeUInt32LE(sampleRate * 2, 8)
+  body.writeUInt16LE(2, 12)
+  body.writeUInt16LE(bits, 14)
+  return riffChunk('fmt ', body)
+}
 
 let home: string
 const previous = process.env.DSH_HOME
@@ -39,6 +67,32 @@ describe('WAV helpers', () => {
     const parsed = parseWav(slice)
     expect(parsed.pcm.length).toBe(32000)
     expect(parsed.pcm.readInt16LE(0)).toBe(0)
+    expect(parseWav(wavSlice(pcm, 16000, -5, 2)).pcm.length).toBe(4)
+    expect(parseWav(wavSlice(pcm, 16000, 40000, 50000)).pcm.length).toBe(0)
+  })
+
+  it('rejects short buffers and non-RIFF/WAVE containers', () => {
+    expect(() => parseWav(Buffer.alloc(10))).toThrow('too short')
+    expect(() => parseWav(Buffer.alloc(60))).toThrow('not a RIFF/WAVE file')
+    const wrongWave = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(56)])
+    expect(() => parseWav(wrongWave)).toThrow('not a RIFF/WAVE file')
+  })
+
+  it('walks odd-sized chunks, skips too-small fmt chunks and tolerates truncated data', () => {
+    const data = Buffer.from([1, 2, 3, 4])
+    const wav = riff([
+      riffChunk('junk', Buffer.from([9])),
+      riffChunk('fmt ', Buffer.alloc(8)),
+      fmtChunk(),
+      riffChunk('data', data, 100),
+    ])
+    expect(parseWav(wav).pcm).toEqual(data)
+  })
+
+  it('rejects WAV files without data, with stereo channels or with non-16-bit samples', () => {
+    expect(() => parseWav(riff([fmtChunk(), riffChunk('junk', Buffer.alloc(8))]))).toThrow('no data chunk')
+    expect(() => parseWav(riff([fmtChunk(2, 16000, 16), riffChunk('data', Buffer.alloc(4))]))).toThrow('mono PCM16')
+    expect(() => parseWav(riff([fmtChunk(1, 16000, 8), riffChunk('data', Buffer.alloc(4))]))).toThrow('mono PCM16')
   })
 })
 
@@ -50,6 +104,13 @@ describe('transcription windows', () => {
   it('joins texts without overlap using a space for Latin and nothing for CJK', () => {
     expect(mergeWindows(['hello world', 'again'])).toBe('hello world again')
     expect(mergeWindows(['第一段说话', '第二段说话'])).toBe('第一段说话第二段说话')
+    expect(mergeOverlap('', 'abc')).toBe('abc')
+    expect(mergeOverlap('abc', '')).toBe('abc')
+  })
+
+  it('preserves punctuation and whitespace that follow a matched overlap', () => {
+    expect(mergeOverlap('滑套', '滑套，阀芯')).toBe('滑套，阀芯')
+    expect(mergeOverlap('滑套', '滑 套阀芯')).toBe('滑套阀芯')
   })
 
   it('calls the provider once per 15 s window with 1 s overlap', async () => {
@@ -69,6 +130,39 @@ describe('transcription windows', () => {
     expect(calls).toEqual([16000 * 15, 16000 * 15]) // 0-15 s, 14-29 s
     expect(result.windows.map(w => [w.startMs, w.endMs])).toEqual([[0, 15000], [14000, 29000]])
     expect(result.provider.name).toBe('SenseVoice 本地')
+  })
+
+  it('reports progress per window and falls back to the provider id when its name is unknown', async () => {
+    const pcm = Buffer.alloc(16000 * 2 * 10)
+    const wav = Buffer.concat([wavHeader(pcm.length), pcm])
+    const progress: [number, number][] = []
+    const speech = {
+      resolve: (request: { audio: Uint8Array }) => ({ ...request, provider: {} }),
+      transcribe: async () => ({ text: '  测试文本  ', audioSeconds: 10, inferenceSeconds: 0.1 }),
+      listProviders: () => [],
+      snapshot: () => ({ selection: { providerId: 'custom-provider' } }),
+    }
+    const result = await transcribeWav(wav, speech, AbortSignal.timeout(5000), (done, total) => { progress.push([done, total]) })
+    expect(progress).toEqual([[1, 1]])
+    expect(result.provider).toEqual({ id: 'custom-provider', name: 'custom-provider' })
+    expect(result.text).toBe('测试文本')
+  })
+
+  it('returns no windows for empty audio and rejects unexpected sample rates', async () => {
+    const speech = {
+      resolve: (request: { audio: Uint8Array }) => ({ ...request, provider: {} }),
+      transcribe: async () => ({ text: 'noop', audioSeconds: 0, inferenceSeconds: 0 }),
+      listProviders: () => [],
+      snapshot: () => ({ selection: { providerId: 'p' } }),
+    }
+    const oneByte = riff([fmtChunk(), riffChunk('data', Buffer.from([1]))])
+    expect(await transcribeWav(oneByte, speech, AbortSignal.timeout(5000))).toEqual({
+      windows: [], text: '', provider: { id: 'p', name: 'p' },
+    })
+    const zeroBytes = riff([fmtChunk(), riffChunk('data', Buffer.alloc(0))])
+    expect((await transcribeWav(zeroBytes, speech, AbortSignal.timeout(5000))).windows).toEqual([])
+    const eightK = riff([fmtChunk(1, 8000, 16), riffChunk('data', Buffer.alloc(4))])
+    await expect(transcribeWav(eightK, speech, AbortSignal.timeout(5000))).rejects.toThrow('unexpected sample rate')
   })
 })
 
@@ -101,6 +195,51 @@ describe('briefing', () => {
     expect(text).toContain('[0:00–0:15] · 关联标记 #1')
     expect(text).toContain('[0:14–0:29] · 关联标记 #2')
     expect(clock(65000)).toBe('1:05')
+    expect(clock(-1000)).toBe('0:00')
+  })
+
+  it('falls back to the last window for marks outside ranges and skips association for empty transcripts', () => {
+    const late: MarkRecord[] = [
+      { id: 'm1', no: 1, type: 'pen', tMs: 500, bbox: { x: 0, y: 0, w: 0.1, h: 0.1 } },
+      { id: 'm2', no: 2, type: 'pen', tMs: 30000, bbox: { x: 0, y: 0, w: 0.1, h: 0.1 } },
+    ]
+    const lateWindows: TranscriptWindow[] = [
+      { index: 0, startMs: 1000, endMs: 15000, text: '第一段' },
+      { index: 1, startMs: 14000, endMs: 25000, text: '第二段' },
+    ]
+    const assoc = windowOf(late, lateWindows)
+    expect(assoc.get(1)).toEqual([1, 2])
+    expect(windowOf(late, []).size).toBe(0)
+  })
+
+  it('renders paragraph anchors, missing anchors, unknown mark types, empty windows and session bindings', () => {
+    const anchorMarks: MarkRecord[] = [
+      { id: 'm1', no: 1, type: 'pen', tMs: 100, bbox: { x: 0, y: 0, w: 0.1, h: 0.1 }, anchor: { paragraphId: 'p-2' } },
+      { id: 'm2', no: 2, type: 'laser' as MarkType, tMs: 200, bbox: { x: 0, y: 0, w: 0.1, h: 0.1 }, anchor: {}, frame: 'mark-02.png' },
+      { id: 'm3', no: 3, type: 'region', tMs: 300, bbox: { x: 0, y: 0, w: 0.1, h: 0.1 }, anchor: { claimNumber: 3 }, frameError: '权限不足' },
+    ]
+    const anchorWindows: TranscriptWindow[] = [
+      { index: 0, startMs: 0, endMs: 15000, text: '第一段' },
+      { index: 1, startMs: 14000, endMs: 29000, text: '' },
+    ]
+    const text = buildBrief({
+      captureId: 'cap_20261227_1500_abcd', dir: '/tmp/redline/x', durationMs: 1000, marks: anchorMarks, transcript: anchorWindows,
+      provider: { id: 'p', name: 'P' }, sessionId: 's-1',
+    })
+    expect(text).toContain('1. 红笔 @ 0:00 · 段落 p-2 · 关键帧缺失（未抓取）')
+    expect(text).toContain('2. laser @ 0:00 · （未取到文本锚点） · 关键帧 frames/mark-02.png')
+    expect(text).toContain('3. 圈选 @ 0:00 · 权利要求3 · 关键帧缺失（权限不足）')
+    expect(text).toContain('会话：s-1')
+    expect(text).toContain('[0:14–0:29] · 未关联到标记')
+    expect(text).toContain('（此窗口未识别到文字）')
+
+    const noVoice = buildBrief({
+      captureId: 'cap_20261227_1500_abcd', dir: '/tmp/redline/x', durationMs: 0, marks: [], transcript: [],
+      provider: { id: 'p', name: 'P' },
+    })
+    expect(noVoice).toContain('（无标记）')
+    expect(noVoice).toContain('（无语音）')
+    expect(noVoice).not.toContain('文档：')
   })
 })
 

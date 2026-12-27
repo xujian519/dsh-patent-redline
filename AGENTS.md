@@ -67,13 +67,13 @@ pnpm build:helper     # 可选：编译 native/macos/build/RedlineHelper
 |---|---|---|
 | typecheck | 严格开关全开；`src/**/*.ts(x)`、`tests/**/*.ts(x)`、`tsdown.config.ts`、`vitest.config.ts` 全在范围内 | `tsconfig.json` |
 | lint | oxlint 规则（typescript、react、react-hooks；correctness 为 error）零错误 | `.oxlintrc.json` |
-| test | 5 份规格：`pipeline`（WAV、转写分段、简报与近似关联、清理与启动恢复、helper 时钟映射）、`routes`（真实 HTTP 路由、守卫、权限预检、SSE、重试与注入标记）、`store`（落盘、权限、分块拼接、恢复）、`tools`（工具边界与路径限制）、`doc-target`（锚点句子裁剪与权利要求号解析）；覆盖率门槛当前为 2026-12-27 基线 ratchet（statements/lines 40、branches 72、functions 86），目标 100% | `vitest.config.ts`、`tests/` |
+| test | 规格覆盖 `pipeline`（WAV、转写分段、简报与近似关联、清理与启动恢复、helper 时钟映射）、`routes`（真实 HTTP 路由、守卫、权限预检、SSE、重试与注入标记）、`store` / `store-mint`（落盘、权限、分块拼接、恢复、id 铸造冲突）、`tools`（工具边界与路径限制）、`finalize` / `finalize-error`（标记校验、抓帧、失败与注入）、`helper`（helper 发现、权限预检与抓帧时钟）、`index`（插件挂载、清理、工具与 skill 注册）、`doc-target`（锚点裁剪与权利要求号）、`client-env`（jsdom + Testing Library 环境）；Host 与共享模块覆盖率 100%，覆盖率门槛 ratchet（statements/lines 45、branches 72、functions 93），Client 目标 100% 待 W4 | `vitest.config.ts`、`tests/` |
 | build | Host ESM 与 Client CJS 双面构建成功，Client 包装与外部依赖契约成立 | `tsdown.config.ts` |
 | CI | GitHub Actions `check (macOS)` 跑 `pnpm run check`（push/PR） | `.github/workflows/ci.yml` |
 
 **已知缺口（诚实列出，不要当成已完成）：**
 
-1. 覆盖率门槛仍是基线 ratchet，尚未到 100%；Client 组件（按钮、胶囊、浮层、预览卡、设置页）没有自动化组件测试，待 W3–W4 补齐。CI 工作流已加入但远程仓库与 `main` 分支保护尚未建立，首次 push 后确认 Actions 运行结果。
+1. Host、入口与共享模块覆盖率已达 100%，覆盖率门槛仍是 ratchet（45/72/93/45）尚未到 100%；Client 组件（按钮、胶囊、浮层、预览卡、设置页）没有自动化组件测试，jsdom 与 Testing Library 环境已就绪，待 W4 补齐。CI 工作流已加入但远程仓库与 `main` 分支保护尚未建立，首次 push 后确认 Actions 运行结果。
 2. 负控制按人工三步执行（引入回归 → 确认变红 → 回退），结果记入 `docs/progress.md`；W2 已对 lint 与覆盖率门槛做负控，改 `tsconfig.json` 或构建配置时按同法执行。
 3. 真机验证依赖用户重启 DSH Patent 后手工走查；涉及 Client 的改动必须列出用户可执行的验收步骤，并说明哪部分没验证。
 4. 原生 helper 的真机项（TCC 权限归属、多显示器、异常退出回收）不在自动化门禁内，结果记入 `docs/m0-findings.md` / `docs/progress.md`。

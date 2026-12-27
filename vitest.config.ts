@@ -10,12 +10,12 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       reporter: ['text', 'json-summary'],
-      // Ratchet floor from the 2026-12-27 baseline; the public-release target is 100.
+      // Ratchet floor after W3 (Host and shared modules at 100%); target 100 after W4.
       thresholds: {
-        statements: 40,
+        statements: 45,
         branches: 72,
-        functions: 86,
-        lines: 40,
+        functions: 93,
+        lines: 45,
       },
     },
   },

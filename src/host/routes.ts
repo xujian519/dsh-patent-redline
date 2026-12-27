@@ -111,7 +111,7 @@ export function createHandlers(deps: RouteDeps) {
       json(res, 403, { ok: false, error: 'missing guard header or cross-origin request' })
       return
     }
-    const path = (req.url ?? '/').split('?')[0] ?? '/'
+    const path = (req.url ?? '/').split('?')[0]!
     try {
       if (req.method === 'GET' && path === `${ROUTE_PREFIX}/health`) {
         json(res, 200, { ok: true, version: 1, root: redlineRoot() })
