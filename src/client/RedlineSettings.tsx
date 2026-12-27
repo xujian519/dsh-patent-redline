@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { SettingsResult } from '../shared/types'
 import { fetchSettings } from './host-api'
 import type { RedlineProps } from './props'
+import { REDLINE_CSS } from './theme'
 
 /** Render the Redline settings section. */
 export function RedlineSettings({ t }: RedlineProps) {
@@ -31,14 +32,20 @@ export function RedlineSettings({ t }: RedlineProps) {
     [t?.('settings.tools') ?? 'Agent 工具', t?.('settings.tools.value') ?? ''],
   ]
   return (
-    <section style={{ padding: '16px 20px', fontSize: 13, color: '#1f2328', maxWidth: 720 }}>
-      <h2 style={{ fontSize: 15, margin: '0 0 12px' }}>{t?.('settings.title') ?? '红线标注（Redline）'}</h2>
-      {rows.map(([label, value]) => (
-        <div key={label} style={{ display: 'grid', gridTemplateColumns: '128px 1fr', gap: 12, padding: '10px 0', borderTop: '1px solid #e5e7eb' }}>
-          <div style={{ color: '#57606a' }}>{label}</div>
-          <div>{value}</div>
-        </div>
-      ))}
+    <section className="redline-settings">
+      <style>{REDLINE_CSS}</style>
+      <div className="redline-settings__head">
+        <span className="redline-settings__mark" aria-hidden="true" />
+        <h2>{t?.('settings.title') ?? '红线标注（Redline）'}</h2>
+      </div>
+      <div className="redline-settings__list">
+        {rows.map(([label, value]) => (
+          <div key={label} className="redline-settings__row">
+            <div className="redline-settings__label">{label}</div>
+            <div>{value}</div>
+          </div>
+        ))}
+      </div>
     </section>
   )
 }

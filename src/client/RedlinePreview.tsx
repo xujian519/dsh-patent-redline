@@ -5,14 +5,8 @@
 import { useState, useSyncExternalStore } from 'react'
 import { redlineStore } from './state'
 import type { RedlineActions } from './actions'
-
-function buttonStyle(color: string) {
-  return {
-    height: 26, padding: '0 10px', borderRadius: 6,
-    border: '1px solid #d0d7de',
-    background: 'transparent', color, cursor: 'pointer', fontSize: 12,
-  } as const
-}
+import { CheckIcon, CloseIcon, CopyIcon } from './RedlineIcons'
+import { REDLINE_CSS, buttonClass } from './theme'
 
 /** Props supplied by the dock slot: session identity, shared actions and locale. */
 export interface RedlinePreviewProps {
@@ -35,26 +29,26 @@ export function RedlinePreview({ sessionId, actions, t }: RedlinePreviewProps) {
     }, () => undefined)
   }
   return (
-    <div data-redline-preview style={{
-      width: '100%', boxSizing: 'border-box', maxHeight: 280, marginBottom: 8,
-      display: 'flex', flexDirection: 'column', overflow: 'hidden',
-      background: '#fff', border: '1px solid #d0d7de', borderRadius: 12,
-      color: '#1f2328', fontSize: 13,
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid #eef0f3' }}>
+    <div data-redline-preview className="redline-preview">
+      <style>{REDLINE_CSS}</style>
+      <div className="redline-preview__head">
         <strong style={{ fontSize: 12 }}>{tr('preview.title', '简报预览 · 纯文本引用 · 不附图片附件')}</strong>
         <span style={{ flex: 1 }} />
-        <button type="button" onClick={copyBrief} style={buttonStyle('#1f2328')}>
+        <button type="button" onClick={copyBrief} className={buttonClass('ghost', 'sm')}>
+          {copied ? <CheckIcon size={12} color="currentColor" /> : <CopyIcon size={12} color="currentColor" />}
           {copied ? tr('preview.copied', '已复制') : tr('preview.copy', '复制纯文本简报')}
         </button>
-        <button type="button" onClick={actions.closePreview} title={tr('preview.closeTitle', '关闭预览')} style={buttonStyle('#57606a')}>
+        <button
+          type="button"
+          onClick={actions.closePreview}
+          title={tr('preview.closeTitle', '关闭预览')}
+          className={buttonClass('ghost', 'sm')}
+        >
+          <CloseIcon size={12} color="currentColor" />
           {tr('preview.close', '关闭')}
         </button>
       </div>
-      <pre style={{
-        margin: 0, padding: '8px 12px', fontSize: 11, lineHeight: 1.55, whiteSpace: 'pre-wrap',
-        overflow: 'auto', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-      }}>{brief}</pre>
+      <pre>{brief}</pre>
     </div>
   )
 }

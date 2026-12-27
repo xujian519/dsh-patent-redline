@@ -75,7 +75,7 @@ pnpm build:helper     # 可选：编译 native/macos/build/RedlineHelper
 
 1. 全量 `src/**` 覆盖率已达 100%（W4），门槛固定 100/100/100/100；CI 工作流已加入但远程仓库与 `main` 分支保护尚未建立，首次 push 后确认 Actions 运行结果。
 2. 负控制按人工三步执行（引入回归 → 确认变红 → 回退），结果记入 `docs/progress.md`；W2–W4 已对 lint 与覆盖率门槛做负控，改 `tsconfig.json` 或构建配置时按同法执行。
-3. 真机验证依赖用户重启 DSH Patent 后手工走查；涉及 Client 的改动必须列出用户可执行的验收步骤，并说明哪部分没验证。
+3. Client 组件已有 jsdom 自动化测试；真机视觉走查仍依赖用户重启 DSH Patent 后手工走查，涉及 Client 的改动必须列出用户可执行的验收步骤，并说明哪部分没验证。
 4. 原生 helper 的真机项（TCC 权限归属、多显示器、异常退出回收）不在自动化门禁内，结果记入 `docs/m0-findings.md` / `docs/progress.md`。
 
 规则：完成前跑与改动面相称的门禁，只报告真正运行过的命令；`pnpm test` 通过不等于 Client 真机通过。改门禁本身必须按三步走（引入回归 → 确认变红 → 回退）。

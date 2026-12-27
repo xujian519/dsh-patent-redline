@@ -8,7 +8,7 @@ vi.mock('../src/client/doc-target', () => ({
 }))
 
 import { anchorAtPoint, findDocRegion, type DocRegion } from '../src/client/doc-target'
-import { RedlineOverlay, clock, pointsBox } from '../src/client/RedlineOverlay'
+import { RedlineOverlay, clock, pointsBox, progressStepIndex } from '../src/client/RedlineOverlay'
 import { redlineStore, type RedlineState, type UIMark } from '../src/client/state'
 import { makeActions, makeT } from './client-helpers'
 
@@ -82,6 +82,14 @@ describe('overlay helpers', () => {
     expect(clock(-1000)).toBe('0:00')
     expect(pointsBox([{ x: 1, y: 1 }, { x: 0, y: 0 }])).toEqual({ x: 0, y: 0, w: 1, h: 1 })
     expect(pointsBox([])).toEqual({ x: 1, y: 1, w: 0, h: 0 })
+  })
+
+  it('derives the active progress step from Host progress or the transcribing status line', () => {
+    expect(progressStepIndex(undefined, undefined, '分段转写与生成简报…')).toBe(0)
+    expect(progressStepIndex(undefined, '其他状态', '分段转写与生成简报…')).toBe(0)
+    expect(progressStepIndex(undefined, '分段转写与生成简报…', '分段转写与生成简报…')).toBe(1)
+    expect(progressStepIndex({ step: 'transcribe', done: 1, total: 2 }, undefined, 'x')).toBe(1)
+    expect(progressStepIndex({ step: 'brief', done: 0, total: 1 }, undefined, 'x')).toBe(2)
   })
 })
 
@@ -240,6 +248,53 @@ describe('finalizing progress and notices', () => {
     expect(screen.getByText('正在生成…')).toBeTruthy()
   })
 
+  it('highlights upload, transcribe and brief steps with done and pending states', () => {
+    const cases: {
+      state: Partial<RedlineState>
+      t: T
+      expected: string
+      statuses: [string, string, string]
+    }[] = [
+      {
+        state: { statusLine: '自定义状态' }, t: undefined, expected: '上传',
+        statuses: ['active', 'pending', 'pending'],
+      },
+      {
+        state: { statusLine: '分段转写与生成简报…' }, t: undefined, expected: '转写',
+        statuses: ['done', 'active', 'pending'],
+      },
+      {
+        state: { statusLine: 'tr:transcribing' }, t: makeT(), expected: 'tr:step.transcribe',
+        statuses: ['done', 'active', 'pending'],
+      },
+      {
+        state: { progress: { step: 'transcribe', done: 1, total: 2 } }, t: undefined, expected: '转写',
+        statuses: ['done', 'active', 'pending'],
+      },
+      {
+        state: { progress: { step: 'brief', done: 0, total: 1 } }, t: makeT(), expected: 'tr:step.brief',
+        statuses: ['done', 'done', 'active'],
+      },
+    ]
+    for (const entry of cases) {
+      cleanup()
+      const { container } = renderOverlay(entry.t, stateWith({ phase: 'finalizing', captureId: 'cap_1', ...entry.state }))
+      const steps = Array.from(container.querySelectorAll('[data-redline-steps] [data-step]'))
+      expect(steps.map(step => step.textContent?.replace(/^✓/, ''))).toEqual([
+        entry.t === undefined ? '上传' : 'tr:step.upload',
+        entry.t === undefined ? '转写' : 'tr:step.transcribe',
+        entry.t === undefined ? '简报' : 'tr:step.brief',
+      ])
+      expect(steps.map(step => step.className)).toEqual([
+        `redline-step redline-step--${entry.statuses[0]}`,
+        `redline-step redline-step--${entry.statuses[1]}`,
+        `redline-step redline-step--${entry.statuses[2]}`,
+      ])
+      const active = container.querySelector('.redline-step--active')
+      expect(active?.textContent).toContain(entry.expected)
+    }
+  })
+
   it('renders permission notices with retry and dismiss actions', () => {
     for (const kind of ['mic', 'screen'] as const) {
       for (const t of [undefined, makeT()] as const) {
@@ -309,10 +364,11 @@ describe('annotation surface, marks, tray and toolbar', () => {
       const surface = container.querySelector('[data-redline-surface]') as HTMLElement
       expect(surface).toBeTruthy()
       expect(surface.style.pointerEvents).toBe('auto')
-      expect(container.querySelectorAll('svg')[0]!.querySelectorAll('polyline').length).toBeGreaterThanOrEqual(1)
-      expect(container.querySelectorAll('svg')[0]!.querySelectorAll('line').length).toBeGreaterThanOrEqual(1)
-      expect(container.querySelectorAll('svg')[0]!.querySelectorAll('polygon').length).toBeGreaterThanOrEqual(1)
-      expect(container.querySelectorAll('svg')[0]!.querySelectorAll('rect').length).toBeGreaterThanOrEqual(2)
+      const markSvg = surface.querySelector('svg')!
+      expect(markSvg.querySelectorAll('polyline').length).toBeGreaterThanOrEqual(1)
+      expect(markSvg.querySelectorAll('line').length).toBeGreaterThanOrEqual(1)
+      expect(markSvg.querySelectorAll('polygon').length).toBeGreaterThanOrEqual(1)
+      expect(markSvg.querySelectorAll('rect').length).toBeGreaterThanOrEqual(2)
 
       const tray = container.querySelector('[data-redline-tray]') as HTMLElement
       expect(tray.textContent).toContain(t === undefined ? '标记 8 处' : 'tr:tray.header'.replace('{n}', '8'))
@@ -324,7 +380,9 @@ describe('annotation surface, marks, tray and toolbar', () => {
       for (const key of ['pen', 'arrow', 'region', 'highlight']) {
         const zh = { pen: '红笔', arrow: '箭头', region: '圈选', highlight: '高亮块' }[key]!
         const button = screen.getByRole('button', { name: t === undefined ? zh : `tr:tool.${key}` })
+        expect(button.getAttribute('aria-pressed')).toBe(key === 'pen' ? 'true' : 'false')
         fireEvent.click(button)
+        expect(button.getAttribute('aria-pressed')).toBe('true')
       }
       fireEvent.click(screen.getByRole('button', { name: t === undefined ? '撤销' : 'tr:tool.undo' }))
       expect(actions.undo).toHaveBeenCalledOnce()

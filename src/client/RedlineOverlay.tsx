@@ -3,12 +3,14 @@
  * sidebar document, tool palette, mark tray, confirm/interrupt dialogs,
  * failure retry card, briefing preview card and idle toasts.
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react'
 import type { MarkAnchor, MarkInput, MarkType, NormalizedBox, NormalizedPoint } from '../shared/types'
-import { redlineStore, type UIMark } from './state'
+import { redlineStore, type RedlineState, type UIMark } from './state'
 import type { RedlineActions } from './actions'
 import type { RedlineProps } from './props'
 import { anchorAtPoint, findDocRegion, type DocRegion } from './doc-target'
+import { ArrowIcon, CheckIcon, HighlightIcon, PenIcon, RegionIcon, UndoIcon, type IconProps } from './RedlineIcons'
+import { REDLINE_CSS, REDLINE_TOKENS, buttonClass } from './theme'
 
 /** Format milliseconds as m:ss. */
 export function clock(ms: number): string {
@@ -16,16 +18,25 @@ export function clock(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
-const RED = '#dc2626'
+const C = REDLINE_TOKENS.color
+const RED = C.red
 
-const TOOLS: readonly { type: MarkType; zh: string; label: string }[] = [
-  { type: 'pen', zh: '红笔', label: 'pen' },
-  { type: 'arrow', zh: '箭头', label: 'arrow' },
-  { type: 'region', zh: '圈选', label: 'region' },
-  { type: 'highlight', zh: '高亮块', label: 'highlight' },
+type ToolIcon = (props: IconProps) => ReactElement
+
+const TOOLS: readonly { readonly type: MarkType; readonly zh: string; readonly label: string; readonly Icon: ToolIcon }[] = [
+  { type: 'pen', zh: '红笔', label: 'pen', Icon: ({ size, color }) => <PenIcon size={size} color={color} filled={false} /> },
+  { type: 'arrow', zh: '箭头', label: 'arrow', Icon: ArrowIcon },
+  { type: 'region', zh: '圈选', label: 'region', Icon: RegionIcon },
+  { type: 'highlight', zh: '高亮块', label: 'highlight', Icon: HighlightIcon },
 ]
 
 const TYPE_LABEL: Record<string, string> = { pen: '红笔', arrow: '箭头', region: '圈选', highlight: '高亮块' }
+
+const PROGRESS_STEPS = [
+  { key: 'upload', labelKey: 'step.upload', fallback: '上传' },
+  { key: 'transcribe', labelKey: 'step.transcribe', fallback: '转写' },
+  { key: 'brief', labelKey: 'step.brief', fallback: '简报' },
+] as const
 
 interface DraftShape {
   readonly type: MarkType
@@ -92,7 +103,7 @@ function MarkGlyph({ mark, w, h, draft }: { mark: UIMark | (Omit<UIMark, 'id' | 
     if (pts.length < 2) return null
     const str = pts.map(p => toPx(p, w, h).join(',')).join(' ')
     return (
-      <g opacity={draft ? 0.75 : 1}>
+      <g className="redline-glyph" data-draft={draft ? 'true' : 'false'} opacity={draft ? 0.75 : 1}>
         <polyline points={str} fill="none" stroke={RED} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
         {bubble !== null && <NumberBubble x={bubble[0]} y={bubble[1]} no={no!} />}
       </g>
@@ -103,7 +114,7 @@ function MarkGlyph({ mark, w, h, draft }: { mark: UIMark | (Omit<UIMark, 'id' | 
     const [x1, y1] = toPx(pts[0]!, w, h)
     const [x2, y2] = toPx(pts[1]!, w, h)
     return (
-      <g opacity={draft ? 0.75 : 1}>
+      <g className="redline-glyph" data-draft={draft ? 'true' : 'false'} opacity={draft ? 0.75 : 1}>
         <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={RED} strokeWidth={2.8} strokeLinecap="round" />
         <polygon points={arrowHead(x1, y1, x2, y2)} fill={RED} />
         {bubble !== null && <NumberBubble x={bubble[0]} y={bubble[1]} no={no!} />}
@@ -115,10 +126,10 @@ function MarkGlyph({ mark, w, h, draft }: { mark: UIMark | (Omit<UIMark, 'id' | 
     width: mark.bbox.w * w, height: mark.bbox.h * h,
   }
   return (
-    <g opacity={draft ? 0.75 : 1}>
+    <g className="redline-glyph" data-draft={draft ? 'true' : 'false'} opacity={draft ? 0.75 : 1}>
       {mark.type === 'region'
-        ? <rect {...rect} rx={9} fill="rgba(220,38,38,.06)" stroke={RED} strokeWidth={2.2} />
-        : <rect {...rect} rx={3} fill="rgba(250,204,21,.45)" />}
+        ? <rect {...rect} rx={9} fill={C.redSoft} stroke={RED} strokeWidth={2.2} />
+        : <rect {...rect} rx={3} fill={C.highlight} />}
       {bubble !== null && <NumberBubble x={bubble[0]} y={bubble[1]} no={no!} />}
     </g>
   )
@@ -127,24 +138,25 @@ function MarkGlyph({ mark, w, h, draft }: { mark: UIMark | (Omit<UIMark, 'id' | 
 function NumberBubble({ x, y, no }: { x: number; y: number; no: number }) {
   return (
     <g>
-      <circle cx={x} cy={y} r={11} fill={RED} stroke="#fff" strokeWidth={2} />
-      <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">{no}</text>
+      <circle cx={x} cy={y} r={11} fill={RED} stroke={C.white} strokeWidth={2} />
+      <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.white}>{no}</text>
     </g>
   )
 }
 
-function buttonStyle(background: string, color: string) {
-  return {
-    height: 26, padding: '0 10px', borderRadius: 6,
-    border: `1px solid ${background === 'transparent' ? '#d0d7de' : background}`,
-    background, color, cursor: 'pointer', fontSize: 12,
-  } as const
+/** Active step index (0 upload, 1 transcribe, 2 brief) for the finalizing capsule. */
+export function progressStepIndex(
+  progress: RedlineState['progress'], statusLine: string | undefined, transcribingLabel: string,
+): number {
+  if (progress !== undefined) return progress.step === 'brief' ? 2 : 1
+  return statusLine === transcribingLabel ? 1 : 0
 }
 
-const cardStyle = {
-  background: '#fff', border: '1px solid #d0d7de', borderRadius: 12,
-  boxShadow: '0 8px 28px rgba(15,17,21,.18)', color: '#1f2328', fontSize: 13,
-} as const
+function stepStatus(activeIndex: number, index: number): 'done' | 'active' | 'pending' {
+  if (index < activeIndex) return 'done'
+  if (index === activeIndex) return 'active'
+  return 'pending'
+}
 
 /** The overlay component. */
 export function RedlineOverlay({ t, actions }: RedlineProps & { actions: RedlineActions }) {
@@ -311,24 +323,22 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
     const remainingSeconds = Math.max(1, Math.ceil(elapsedMs * (progress.total - progress.done) / progress.done / 1000))
     return `${base} · ${tr('progress.remaining', '预计剩余约 {s} 秒').replace('{s}', String(remainingSeconds))}`
   })()
+  const activeStepIndex = progressStepIndex(state.progress, state.statusLine, tr('transcribing', '分段转写与生成简报…'))
   const showSurface = region !== null && (state.phase === 'recording' || state.marks.length > 0)
   const W = region?.width ?? 0
   const H = region?.height ?? 0
 
   return (
     <>
+      <style>{REDLINE_CSS}</style>
       {state.phase === 'idle' && state.message !== undefined && state.lastFailed === undefined && (
-        <div style={{
-          position: 'fixed', left: '50%', bottom: 110, transform: 'translateX(-50%)', zIndex: 62,
-          display: 'flex', alignItems: 'center', gap: 10, background: '#1f2328', color: '#fff',
-          fontSize: 12, padding: '6px 12px', borderRadius: 8, maxWidth: '70vw',
-        }}>
+        <div className="redline-toast">
           <span>{state.message}</span>
           {state.lastCapture !== undefined && (
             <button
               type="button"
               onClick={() => { actions.injectQuote(state.lastCapture!, state.sessionId) }}
-              style={{ height: 22, padding: '0 8px', borderRadius: 5, border: 'none', background: '#4176e6', color: '#fff', cursor: 'pointer', fontSize: 11 }}
+              className={buttonClass('primary', 'sm')}
             >
               {t?.('inject') ?? '注入引用'}
             </button>
@@ -337,14 +347,14 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
       )}
 
       {state.phase === 'idle' && state.lastFailed !== undefined && (
-        <div style={{ ...cardStyle, position: 'fixed', left: '50%', bottom: 140, transform: 'translateX(-50%)', zIndex: 63, maxWidth: 560, padding: '10px 14px' }}>
+        <div className="redline-card redline-floating-card" role="alert" style={{ bottom: 140 }}>
           <div style={{ marginBottom: 8, lineHeight: 1.5 }}>{state.lastFailed.message}</div>
-          <div style={{ fontSize: 11, color: '#57606a', marginBottom: 10 }}>
+          <div className="redline-muted" style={{ fontSize: 11, marginBottom: 10 }}>
             {tr('failed.note', '标记与音频保留在临时目录，重试不会丢失；丢弃将删除该捕获包。')}
           </div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button type="button" onClick={actions.discard} style={buttonStyle('transparent', '#57606a')}>{tr('common.discard', '丢弃')}</button>
-            <button type="button" onClick={actions.retry} style={buttonStyle('#4176e6', '#fff')}>{tr('common.retry', '重试')}</button>
+            <button type="button" onClick={actions.discard} className={buttonClass('ghost', 'md')}>{tr('common.discard', '丢弃')}</button>
+            <button type="button" onClick={actions.retry} className={buttonClass('primary', 'md')}>{tr('common.retry', '重试')}</button>
           </div>
         </div>
       )}
@@ -376,63 +386,57 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
           </div>
 
           {state.phase === 'recording' && (
-            <div data-redline-toolbar style={{
-              position: 'fixed', left: region.left + 12, top: region.top + 8, zIndex: 58,
-              display: 'flex', alignItems: 'center', gap: 4, padding: '4px 6px', borderRadius: 10,
-              background: 'rgba(255,255,255,.96)', border: '1px solid #d0d7de', boxShadow: '0 4px 16px rgba(15,17,21,.12)',
-            }}>
-              {TOOLS.map(item => {
+            <div data-redline-toolbar className="redline-toolbar" style={{ left: region.left + 12, top: region.top + 8, zIndex: 58 }}>
+              {TOOLS.map((item) => {
                 const activeTool = tool === item.type
+                const Icon = item.Icon
                 return (
                   <button
                     key={item.type}
                     type="button"
+                    className="redline-tool"
+                    aria-pressed={activeTool}
                     onClick={() => { setTool(item.type) }}
                     title={tr(`tool.${item.label}`, item.zh)}
-                    style={{
-                      height: 26, padding: '0 8px', borderRadius: 6, cursor: 'pointer', fontSize: 12,
-                      border: '1px solid ' + (activeTool ? RED : 'transparent'),
-                      background: activeTool ? 'rgba(220,38,38,.08)' : 'transparent',
-                      color: activeTool ? RED : '#1f2328', fontWeight: activeTool ? 600 : 400,
-                    }}
                   >
+                    <Icon size={13} color="currentColor" />
                     {tr(`tool.${item.label}`, item.zh)}
                   </button>
                 )
               })}
-              <span style={{ width: 1, height: 16, background: '#e5e7eb', margin: '0 2px' }} />
+              <span style={{ width: 1, height: 18, background: C.border, margin: '0 2px' }} />
               <button
                 type="button"
+                className="redline-tool"
                 onClick={actions.undo}
                 disabled={state.marks.length === 0}
                 title={tr('tool.undoTitle', '撤销上一个标记')}
-                style={{
-                  height: 26, padding: '0 8px', borderRadius: 6, border: 'none', background: 'transparent',
-                  color: state.marks.length === 0 ? '#9ca3af' : '#1f2328', cursor: state.marks.length === 0 ? 'default' : 'pointer', fontSize: 12,
-                }}
               >
+                <UndoIcon size={13} color="currentColor" />
                 {tr('tool.undo', '撤销')}
               </button>
             </div>
           )}
 
           {state.marks.length > 0 && (
-            <div data-redline-tray style={{
-              position: 'fixed', left: region.left + 12, bottom: Math.max(12, window.innerHeight - region.top - region.height + 12),
-              zIndex: 58, maxWidth: Math.max(240, region.width - 24), display: 'flex', flexDirection: 'column', gap: 4,
-              padding: '6px 8px', borderRadius: 10, background: 'rgba(255,255,255,.96)', border: '1px solid #d0d7de',
-              boxShadow: '0 4px 16px rgba(15,17,21,.12)', fontSize: 11, color: '#1f2328',
-            }}>
-              <div style={{ color: '#57606a' }}>{withCount(tr('tray.header', '标记 {n} 处'), state.marks.length)}</div>
+            <div
+              data-redline-tray
+              className="redline-tray"
+              style={{
+                left: region.left + 12, bottom: Math.max(12, window.innerHeight - region.top - region.height + 12),
+                zIndex: 58, maxWidth: Math.max(240, region.width - 24),
+              }}
+            >
+              <div className="redline-muted">{withCount(tr('tray.header', '标记 {n} 处'), state.marks.length)}</div>
               {state.marks.map(mark => (
-                <div key={mark.id} style={{ display: 'flex', gap: 6, alignItems: 'center', whiteSpace: 'nowrap' }}>
-                  <span style={{ width: 16, height: 16, borderRadius: 8, background: RED, color: '#fff', fontSize: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{mark.no}</span>
+                <div key={mark.id} className="redline-tray-row">
+                  <span className="redline-badge">{mark.no}</span>
                   <span>{tr(`tool.${mark.type}`, TYPE_LABEL[mark.type] ?? mark.type)}</span>
-                  <span style={{ fontVariantNumeric: 'tabular-nums', color: '#57606a' }}>{clock(mark.tMs)}</span>
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220, color: '#57606a' }}>
+                  <span className="redline-muted" style={{ fontVariantNumeric: 'tabular-nums' }}>{clock(mark.tMs)}</span>
+                  <span className="redline-muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>
                     {mark.anchor?.text ?? tr('tray.noAnchor', '（无文本锚点）')}
                   </span>
-                  {mark.frameError !== undefined && <span style={{ color: '#b45309' }}>{tr('tray.missingFrame', '缺帧')}</span>}
+                  {mark.frameError !== undefined && <span className="redline-amber">{tr('tray.missingFrame', '缺帧')}</span>}
                 </div>
               ))}
             </div>
@@ -441,84 +445,98 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
       )}
 
       {state.phase === 'requesting' && (
-        <div style={capsuleStyle}>
-          <strong>{tr('requesting', '正在请求麦克风权限…')}</strong>
-          <button type="button" onClick={actions.cancel} style={buttonStyle('transparent', '#57606a')}>{t?.('cancel') ?? '取消'}</button>
+        <div className="redline-capsule">
+          <div className="redline-capsule-row">
+            <strong>{tr('requesting', '正在请求麦克风权限…')}</strong>
+            <button type="button" onClick={actions.cancel} className={buttonClass('ghost', 'md')}>{t?.('cancel') ?? '取消'}</button>
+          </div>
         </div>
       )}
 
       {state.phase === 'recording' && (
-        <div style={capsuleStyle}>
-          <span style={{ width: 8, height: 8, borderRadius: 4, background: RED }} />
-          <strong>{tr('recording', '录音中')}</strong>
-          <span style={{ fontVariantNumeric: 'tabular-nums' }}>{clock(elapsed)}</span>
-          <span style={{ color: '#57606a' }}>{withCount(tr('tray.header', '标记 {n} 处'), state.marks.length)}</span>
-          <span style={{ color: '#9ca3af' }}>{state.captureId ?? ''}</span>
-          <button type="button" onClick={actions.stop} style={buttonStyle('#4176e6', '#fff')}>
-            {tr('stop', '停止并生成')}
-          </button>
-          <button type="button" onClick={() => { setCancelModal(true) }} style={buttonStyle('transparent', '#57606a')}>
-            {tr('cancel', '取消')}
-          </button>
+        <div className="redline-capsule">
+          <div className="redline-capsule-row">
+            <span className="redline-rec-dot" />
+            <strong>{tr('recording', '录音中')}</strong>
+            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{clock(elapsed)}</span>
+            <span className="redline-muted">{withCount(tr('tray.header', '标记 {n} 处'), state.marks.length)}</span>
+            <span className="redline-quiet">{state.captureId ?? ''}</span>
+            <button type="button" onClick={actions.stop} className={buttonClass('primary', 'md')}>
+              {tr('stop', '停止并生成')}
+            </button>
+            <button type="button" onClick={() => { setCancelModal(true) }} className={buttonClass('ghost', 'md')}>
+              {tr('cancel', '取消')}
+            </button>
+          </div>
         </div>
       )}
 
       {state.phase === 'finalizing' && (
-        <div style={capsuleStyle}>
-          <span style={{ width: 8, height: 8, borderRadius: 4, background: '#4176e6' }} />
-          <strong>{progressText ?? state.statusLine ?? tr('finalizing', '正在生成…')}</strong>
-          <span style={{ color: '#57606a' }}>{state.captureId ?? ''}</span>
+        <div className="redline-capsule">
+          <div className="redline-capsule-row">
+            <span className="redline-rec-dot redline-rec-dot--progress" />
+            <strong>{progressText ?? state.statusLine ?? tr('finalizing', '正在生成…')}</strong>
+            <span className="redline-muted">{state.captureId ?? ''}</span>
+          </div>
+          <div className="redline-steps" data-redline-steps>
+            {PROGRESS_STEPS.map((step, index) => {
+              const status = stepStatus(activeStepIndex, index)
+              return (
+                <span key={step.key} className={`redline-step redline-step--${status}`} data-step={step.key}>
+                  {status === 'done' ? <CheckIcon size={10} color="currentColor" /> : <span className="redline-step__dot" />}
+                  {tr(step.labelKey, step.fallback)}
+                </span>
+              )
+            })}
+          </div>
         </div>
       )}
 
       {state.notice !== undefined && (
-        <div data-redline-notice style={{
-          ...cardStyle, position: 'fixed', left: '50%', bottom: 196, transform: 'translateX(-50%)', zIndex: 64,
-          maxWidth: 560, padding: '10px 14px',
-        }}>
+        <div data-redline-notice className="redline-card redline-floating-card" role="alert" style={{ bottom: 196 }}>
           <div style={{ fontWeight: 600, marginBottom: 6 }}>
             {state.notice.kind === 'mic' ? tr('notice.mic.title', '麦克风权限被拒') : tr('notice.screen.title', '屏幕录制权限被拒')}
           </div>
-          <div style={{ fontSize: 12, color: '#57606a', lineHeight: 1.5, marginBottom: 8 }}>
+          <div className="redline-muted" style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 8 }}>
             {state.notice.kind === 'mic'
               ? tr('notice.mic.body', '请在 macOS 系统设置 → 隐私与安全性 → 麦克风 中勾选 DSH Patent，然后重试。')
               : tr('notice.screen.body', '请在系统设置 → 隐私与安全性 → 屏幕录制 中勾选 DSH Patent 或 RedlineHelper，然后点「重试」；未授权前不会开始录制，也不会退化为无关键帧捕获。')}
           </div>
-          <div style={{ fontSize: 11, color: '#9ca3af', marginBottom: 10, wordBreak: 'break-word' }}>{state.notice.message}</div>
+          <div className="redline-quiet" style={{ fontSize: 11, marginBottom: 10, wordBreak: 'break-word' }}>{state.notice.message}</div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button type="button" onClick={() => { actions.dismissNotice(); actions.start(state.lastSessionId) }} style={buttonStyle('#4176e6', '#fff')}>
+            <button type="button" onClick={() => { actions.dismissNotice(); actions.start(state.lastSessionId) }} className={buttonClass('primary', 'md')}>
               {tr('notice.retry', '重试')}
             </button>
-            <button type="button" onClick={actions.dismissNotice} style={buttonStyle('transparent', '#57606a')}>{tr('notice.dismiss', '知道了')}</button>
+            <button type="button" onClick={actions.dismissNotice} className={buttonClass('ghost', 'md')}>{tr('notice.dismiss', '知道了')}</button>
           </div>
         </div>
       )}
 
       {state.phase === 'recording' && cancelModal && (
-        <div style={backdropStyle}>
-          <div role="dialog" aria-modal="true" style={{ ...cardStyle, padding: '16px 18px', width: 360 }}>
+        <div className="redline-dialog-backdrop">
+          <div role="dialog" aria-modal="true" className="redline-card redline-dialog" style={{ width: 360 }}>
             <div style={{ fontWeight: 600, marginBottom: 6 }}>{tr('cancelModal.title', '取消本次红线捕获？')}</div>
-            <div style={{ fontSize: 12, color: '#57606a', marginBottom: 14 }}>
+            <div className="redline-muted" style={{ fontSize: 12, marginBottom: 14 }}>
               {withCount(tr('cancelModal.body', '已录制的音频与 {n} 处标记将被删除。按 Esc 丢弃并取消，按 Enter 继续录制。'), state.marks.length)}
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button type="button" onClick={() => { setCancelModal(false) }} style={buttonStyle('#4176e6', '#fff')}>{tr('cancelModal.keep', '继续录制')}</button>
-              <button type="button" onClick={() => { setCancelModal(false); actions.cancel() }} style={buttonStyle('transparent', '#57606a')}>{tr('cancelModal.discard', '丢弃并取消')}</button>
+              <button type="button" onClick={() => { setCancelModal(false) }} className={buttonClass('primary', 'md')}>{tr('cancelModal.keep', '继续录制')}</button>
+              <button type="button" onClick={() => { setCancelModal(false); actions.cancel() }} className={buttonClass('ghost', 'md')}>{tr('cancelModal.discard', '丢弃并取消')}</button>
             </div>
           </div>
         </div>
       )}
 
       {state.phase === 'interrupted' && (
-        <div style={backdropStyle}>
-          <div role="dialog" aria-modal="true" style={{ ...cardStyle, padding: '16px 18px', width: 400 }}>
+        <div className="redline-dialog-backdrop">
+          <div role="dialog" aria-modal="true" className="redline-card redline-dialog" style={{ width: 400 }}>
             <div style={{ fontWeight: 600, marginBottom: 6 }}>{tr('interrupt.title', '红线捕获已中断')}</div>
-            <div style={{ fontSize: 12, color: '#57606a', marginBottom: 14 }}>
+            <div className="redline-muted" style={{ fontSize: 12, marginBottom: 14 }}>
               {withCount(tr('interrupt.body', '原因：{reason}。采集已停止；可以保存已录内容继续生成（仍会投递到原绑定会话），或丢弃并删除本次捕获包。'), 0).replace('{reason}', state.interruptReason ?? tr('interrupt.defaultReason', '上下文已变化'))}
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button type="button" onClick={actions.discardInterrupted} style={buttonStyle('transparent', '#57606a')}>{tr('interrupt.discard', '丢弃并退出')}</button>
-              <button type="button" onClick={actions.saveInterrupted} style={buttonStyle('#4176e6', '#fff')}>{tr('interrupt.save', '保存并继续生成')}</button>
+              <button type="button" onClick={actions.discardInterrupted} className={buttonClass('ghost', 'md')}>{tr('interrupt.discard', '丢弃并退出')}</button>
+              <button type="button" onClick={actions.saveInterrupted} className={buttonClass('primary', 'md')}>{tr('interrupt.save', '保存并继续生成')}</button>
             </div>
           </div>
         </div>
@@ -526,15 +544,3 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
     </>
   )
 }
-
-const capsuleStyle = {
-  position: 'fixed', left: '50%', bottom: 104, transform: 'translateX(-50%)', zIndex: 60,
-  display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 12,
-  background: '#ffffff', border: '1px solid #d0d7de', boxShadow: '0 6px 24px rgba(15,17,21,.14)',
-  fontSize: 12, color: '#1f2328', whiteSpace: 'nowrap',
-} as const
-
-const backdropStyle = {
-  position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(15,17,21,.32)',
-  display: 'flex', alignItems: 'center', justifyContent: 'center',
-} as const

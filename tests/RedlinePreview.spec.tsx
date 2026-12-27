@@ -42,7 +42,8 @@ describe('RedlinePreview', () => {
   it('renders the brief with fallback copy and closes the preview', () => {
     redlineStore.set({ phase: 'idle', marks: [], previewBrief: 'BRIEF TEXT', sessionId: 's1' })
     const actions = makeActions()
-    render(<RedlinePreview actions={actions} sessionId="s1" />)
+    const { container } = render(<RedlinePreview actions={actions} sessionId="s1" />)
+    expect(container.querySelector('[data-redline-preview]')?.className).toContain('redline-preview')
     expect(screen.getByText('简报预览 · 纯文本引用 · 不附图片附件')).toBeTruthy()
     expect(screen.getByText('BRIEF TEXT')).toBeTruthy()
     expect(screen.getByRole('button', { name: '复制纯文本简报' })).toBeTruthy()
