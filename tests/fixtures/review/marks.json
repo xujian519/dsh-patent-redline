@@ -1,0 +1,61 @@
+[
+  {
+    "no": 1,
+    "id": "m_01_a101",
+    "type": "region",
+    "tMs": 4000,
+    "endMs": 5200,
+    "bbox": {
+      "x": 0.06,
+      "y": 0.11,
+      "w": 0.87,
+      "h": 0.1
+    },
+    "anchor": {
+      "text": "一种用于精密加工的定位夹具，其特征在于，包括底座、支撑板和压紧机构；所述底座上设有沿长度方向延伸的导向槽，所述支撑板通过固定连接与所述底座相连。",
+      "selector": "#claim-1",
+      "claimNumber": 1,
+      "documentRevision": "review-r1"
+    },
+    "frame": "mark-01.png"
+  },
+  {
+    "no": 2,
+    "id": "m_02_a202",
+    "type": "arrow",
+    "tMs": 16000,
+    "endMs": 17400,
+    "bbox": {
+      "x": 0.15,
+      "y": 0.22,
+      "w": 0.8,
+      "h": 0.08
+    },
+    "anchor": {
+      "text": "根据权利要求1所述的定位夹具，其特征在于，所述压紧机构包括压杆、螺杆和手柄，所述压杆的一端与所述螺杆铰接。",
+      "selector": "#claim-2",
+      "claimNumber": 2,
+      "documentRevision": "review-r1"
+    },
+    "frame": "mark-02.png"
+  },
+  {
+    "no": 3,
+    "id": "m_03_a303",
+    "type": "highlight",
+    "tMs": 22000,
+    "endMs": 23500,
+    "bbox": {
+      "x": 0.06,
+      "y": 0.36,
+      "w": 0.88,
+      "h": 0.12
+    },
+    "anchor": {
+      "text": "本实施例中，所述压紧机构还包括复位弹簧和调节螺母，所述复位弹簧套设于所述压杆的外部，所述压杆的直径为约3毫米。",
+      "selector": "#desc-1",
+      "documentRevision": "review-r1"
+    },
+    "frame": "mark-03.png"
+  }
+]

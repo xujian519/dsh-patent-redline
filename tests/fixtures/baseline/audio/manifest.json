@@ -1,0 +1,40 @@
+{
+  "kind": "fixed-redline-baseline",
+  "synthesized": true,
+  "voice": "Tingting (zh_CN, macOS say)",
+  "sampleRate": 16000,
+  "channels": 1,
+  "bits": 16,
+  "durationSeconds": 30,
+  "created": "2026-12-27",
+  "note": "Synthetic TTS speech followed by trailing silence; normalised to canonical 16 kHz mono PCM16 WAV.",
+  "samples": [
+    {
+      "id": "baseline-01",
+      "wav": "baseline-01.wav",
+      "transcript": "baseline-01.txt",
+      "sayRate": 170,
+      "speechSeconds": 27.42,
+      "sha256": "02bbaee4792c4fa1e731bf61a5fb03f68cff825934b668ba3caf2ce30a593c66",
+      "chars": 116
+    },
+    {
+      "id": "baseline-02",
+      "wav": "baseline-02.wav",
+      "transcript": "baseline-02.txt",
+      "sayRate": 152,
+      "speechSeconds": 27.21,
+      "sha256": "89fa6e8b19c1dd55c9907fc54566e9f15d884db6c85d581bcac8fa76b76fab0f",
+      "chars": 104
+    },
+    {
+      "id": "baseline-03",
+      "wav": "baseline-03.wav",
+      "transcript": "baseline-03.txt",
+      "sayRate": 150,
+      "speechSeconds": 26.93,
+      "sha256": "92294377e6f13dc29357eee4abf1e2f7bbffabd3f430e3203093e94c9feefe43",
+      "chars": 104
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "name": "dsh-redline-plugin",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness plugin: point at a document, speak, and hand a redline capture to the agent",
+  "author": "徐健 <xujian519@users.noreply.github.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xujian519/dsh-redline.git"
+  },
+  "homepage": "https://github.com/xujian519/dsh-redline#readme",
+  "bugs": {
+    "url": "https://github.com/xujian519/dsh-redline/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "patent",
+    "redline",
+    "annotation",
+    "voice",
+    "macos"
+  ],
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./locale/*.json": "./locales/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "locales",
+    "native/macos/RedlineHelper.swift",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [],
+      "platform": "web"
+    }
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.4.0-alpha.1 <0.5.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.4"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "^4.0.4",
+    "@types/node": "^24.13.3",
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.1",
+    "tsdown": "0.22.2",
+    "typescript": "~5.7.2",
+    "vitest": "^3.2.7"
+  },
+  "packageManager": "pnpm@11.28.5",
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\" && tsc --noEmit -p tsconfig.json && tsdown",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "check": "pnpm run typecheck && pnpm test && pnpm build",
+    "build:helper": "mkdir -p native/macos/build && swiftc -O -o native/macos/build/RedlineHelper native/macos/RedlineHelper.swift -framework AppKit -framework ScreenCaptureKit"
+  }
+}

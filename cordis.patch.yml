@@ -1,0 +1,6 @@
+# dsh-redline-plugin bundle layer: Redline（红线）标注捕获插件。
+# 一条 row 同时挂载 Host 半（路由、落盘、工具）与 Client 半（按钮、浮层、草稿注入）。
+- insert:
+    - id: dsh-redline
+      name: 'dsh-redline-plugin'
+      config: {}
