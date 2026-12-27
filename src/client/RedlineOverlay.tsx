@@ -38,6 +38,9 @@ const PROGRESS_STEPS = [
   { key: 'brief', labelKey: 'step.brief', fallback: '简报' },
 ] as const
 
+/** Phases that show the bottom-center capsule; the tray sits above it to avoid overlap. */
+const CAPSULE_PHASES: ReadonlySet<string> = new Set(['recording', 'finalizing'])
+
 interface DraftShape {
   readonly type: MarkType
   readonly points: readonly NormalizedPoint[]
@@ -324,6 +327,7 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
     return `${base} · ${tr('progress.remaining', '预计剩余约 {s} 秒').replace('{s}', String(remainingSeconds))}`
   })()
   const activeStepIndex = progressStepIndex(state.progress, state.statusLine, tr('transcribing', '分段转写与生成简报…'))
+  const trayClearance = CAPSULE_PHASES.has(state.phase) ? 168 : 12
   const showSurface = region !== null && (state.phase === 'recording' || state.marks.length > 0)
   const W = region?.width ?? 0
   const H = region?.height ?? 0
@@ -423,7 +427,7 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
               data-redline-tray
               className="redline-tray"
               style={{
-                left: region.left + 12, bottom: Math.max(12, window.innerHeight - region.top - region.height + 12),
+                left: region.left + 12, bottom: Math.max(trayClearance, window.innerHeight - region.top - region.height + 12),
                 zIndex: 58, maxWidth: Math.max(240, region.width - 24),
               }}
             >
