@@ -188,10 +188,14 @@ describe('WAV encoding and upload chunks', () => {
 
     const maxData = CHUNK_SECONDS * 16000 * 2
     const large = new Uint8Array(44 + maxData * 2 + 10)
-    for (let i = 0; i < large.length; i += 1) large[i] = i % 256
+    large.fill(7)
+    large[44] = 1
+    large[44 + maxData - 1] = 2
+    large[44 + maxData] = 3
+    large[large.length - 1] = 4
     const chunks = splitWavChunks(large)
     expect(chunks.map(chunk => chunk.length)).toEqual([44 + maxData, maxData, 10])
-    expect(Array.from(chunks[0]!.subarray(0, 44))).toEqual(Array.from(large.subarray(0, 44)))
+    expect(Buffer.from(chunks[0]!).subarray(0, 44).equals(Buffer.from(large.subarray(0, 44)))).toBe(true)
     const rebuilt = new Uint8Array(44 + maxData * 2 + 10)
     rebuilt.set(chunks[0]!.subarray(0, 44), 0)
     let at = 44
@@ -200,7 +204,7 @@ describe('WAV encoding and upload chunks', () => {
       rebuilt.set(data, at)
       at += data.length
     }
-    expect(rebuilt).toEqual(large)
+    expect(Buffer.from(rebuilt).equals(Buffer.from(large))).toBe(true)
     expect(samplesDurationMs(new Float32Array(16000))).toBe(1000)
     expect(samplesDurationMs(new Float32Array(8000))).toBe(500)
     expect(samplesDurationMs(new Float32Array(0))).toBe(0)
