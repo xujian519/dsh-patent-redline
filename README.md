@@ -20,7 +20,9 @@ pnpm install
 pnpm build        # 生成 lib/index.js 与 lib/client.js
 pnpm build:helper # 编译 native/macos/build/RedlineHelper（需要 Xcode Command Line Tools）
 pnpm test
-pnpm run check    # typecheck + test + build
+pnpm run lint
+pnpm run test:coverage
+pnpm run check    # typecheck + lint + test:coverage + build
 ```
 
 ## 安装到 DSH Patent 桌面端

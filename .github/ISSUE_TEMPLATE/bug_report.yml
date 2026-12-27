@@ -1,0 +1,52 @@
+name: Bug 报告
+description: 报告可复现的问题
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先运行 `pnpm run check`。描述中不要包含真实案卷、客户名称、密钥、转写正文或音频内容，请使用合成审阅稿并脱敏路径。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么
+      description: 实际行为与期望行为
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开……
+        2. 点击……
+        3. 看到……
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: 插件版本
+      placeholder: dsh-redline-plugin 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: host-version
+    attributes:
+      label: DSH Patent 版本与系统
+      placeholder: 0.4.0-rc.1 / macOS 27.3 arm64
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志或截图
+      description: 只使用合成审阅稿，并对路径与个人信息脱敏
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 隐私确认
+      options:
+        - label: 我确认以上内容不包含真实案卷、客户信息、密钥、转写正文或音频内容
+          required: true
