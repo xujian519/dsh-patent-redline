@@ -92,7 +92,7 @@ export function encodeWav(samples: Float32Array): Uint8Array {
   writeAscii(36, 'data')
   view.setUint32(40, dataBytes, true)
   for (let i = 0; i < samples.length; i += 1) {
-    const clamped = Math.max(-1, Math.min(1, samples[i] ?? 0))
+    const clamped = Math.max(-1, Math.min(1, samples[i]!))
     view.setInt16(44 + i * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true)
   }
   return bytes

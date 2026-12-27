@@ -243,18 +243,14 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
     return () => { window.removeEventListener('keydown', onKey, true) }
   }, [cancelModal, actions])
 
-  const localPoint = useCallback((event: React.PointerEvent): NormalizedPoint | null => {
-    if (region === null) return null
-    return {
-      x: clamp01((event.clientX - region.left) / region.width),
-      y: clamp01((event.clientY - region.top) / region.height),
-    }
-  }, [region])
+  const localPoint = useCallback((event: React.PointerEvent, activeRegion: DocRegion): NormalizedPoint => ({
+    x: clamp01((event.clientX - activeRegion.left) / activeRegion.width),
+    y: clamp01((event.clientY - activeRegion.top) / activeRegion.height),
+  }), [])
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
     if (state.phase !== 'recording' || region === null || cancelModal) return
-    const p = localPoint(event)
-    if (p === null) return
+    const p = localPoint(event, region)
     event.currentTarget.setPointerCapture(event.pointerId)
     draftStartRef.current = Math.max(0, Math.round(performance.now() - (state.startedPerfMs ?? performance.now())))
     setDraft({ type: tool, points: tool === 'pen' ? [p] : [p, p] })
@@ -262,8 +258,8 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>): void => {
     if (draft === null) return
-    const p = localPoint(event)
-    if (p === null) return
+    // The surface exists only while a region is known.
+    const p = localPoint(event, region!)
     if (draft.type === 'pen') {
       const last = draft.points[draft.points.length - 1]!
       if (Math.hypot(p.x - last.x, p.y - last.y) < 0.002) return
@@ -275,8 +271,7 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
 
   const finishDraft = (event: React.PointerEvent<HTMLDivElement>): void => {
     if (draft === null || region === null) return
-    const p = localPoint(event)
-    const end = p ?? draft.points[draft.points.length - 1]!
+    const end = localPoint(event, region)
     const points = draft.type === 'pen' ? draft.points : [draft.points[0]!, end]
     setDraft(null)
     const bbox = pointsBox(draft.type === 'pen' ? points : [points[0]!, points[points.length - 1]!])
@@ -298,7 +293,7 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
       ...(Object.keys(anchor).length > 0 ? { anchor } : {}),
       viewport: {
         width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio,
-        scrollX: rootEl.scrollLeft ?? 0, scrollY: rootEl.scrollTop ?? 0,
+        scrollX: rootEl.scrollLeft, scrollY: rootEl.scrollTop,
         contentWidth: region.width, contentHeight: region.height,
       },
     }

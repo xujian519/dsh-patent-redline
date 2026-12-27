@@ -313,7 +313,8 @@ function createActions(ctx: Context, t: (key: string) => string): RedlineActions
       if (busy || state.phase !== 'interrupted' || pendingCapture === undefined) return
       busy = true
       const capture = pendingCapture
-      const samples = pendingSamples ?? new Float32Array(0)
+      // pendingSamples is always set together with pendingCapture.
+      const samples = pendingSamples!
       pendingCapture = undefined
       pendingSamples = undefined
       redlineStore.patch({ phase: 'finalizing', statusLine: t('uploading'), interruptReason: undefined, progress: undefined })
@@ -344,19 +345,18 @@ function createActions(ctx: Context, t: (key: string) => string): RedlineActions
       const failed = state.lastFailed
       if (busy || failed === undefined) return
       const samples = failedSamples?.captureId === failed.captureId ? failedSamples.samples : undefined
-      const reupload = (): void => {
-        if (samples === undefined) return
+      const reupload = (keptSamples: Float32Array): void => {
         failedSamples = undefined
         redlineStore.patch({
           phase: 'finalizing', statusLine: t('uploading'), lastFailed: undefined, message: undefined, progress: undefined,
         })
-        finalizeWithSamples(failed.captureId, samples, failed.sessionId)
+        finalizeWithSamples(failed.captureId, keptSamples, failed.sessionId)
       }
       busy = true
       redlineStore.patch({ phase: 'finalizing', statusLine: t('transcribing'), lastFailed: undefined, message: undefined, progress: undefined })
       // Failures during upload (or before audio.wav was written) cannot use /capture/retry: re-upload the kept samples.
       if (failed.uploadIncomplete === true && samples !== undefined) {
-        reupload()
+        reupload(samples)
         return
       }
       retryCapture(failed.captureId).then((result) => {
@@ -365,7 +365,7 @@ function createActions(ctx: Context, t: (key: string) => string): RedlineActions
       }, (error: unknown) => {
         const raw = messageOf(error)
         if (samples !== undefined && /ENOENT/u.test(raw) && /audio\.wav/u.test(raw)) {
-          reupload()
+          reupload(samples)
           return
         }
         const message = failureMessage(error)

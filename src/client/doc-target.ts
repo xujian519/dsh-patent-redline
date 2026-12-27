@@ -68,7 +68,7 @@ export function findDocRegion(): DocRegion | null {
   const found = findDocElement()
   if (found === null) return null
   const rect = found.element.getBoundingClientRect()
-  const text = found.element.textContent ?? ''
+  const text = found.element.textContent as string
   const label = found.occurrence !== '' ? found.occurrence : found.tabId
   const documentId = label !== '' ? label : `right-sidebar-${hashText(text.slice(0, 200))}`
   return {
@@ -141,7 +141,7 @@ function caretAtPoint(
   const element = node.nodeType === Node.TEXT_NODE ? node.parentElement : (node instanceof Element ? node : node.parentElement)
   if (element === null || !root.contains(element)) return undefined
   if (surface !== null && (element === surface || surface.contains(element))) return undefined
-  const text = node.nodeType === Node.TEXT_NODE ? (node.textContent ?? '') : (element.textContent ?? '')
+  const text = node.nodeType === Node.TEXT_NODE ? (node.textContent as string) : (element.textContent as string)
   return { element, text, offset }
 }
 
@@ -176,7 +176,7 @@ export function anchorAtPoint(clientX: number, clientY: number, region: DocRegio
   const anchorEl = caret?.element ?? target ?? root
   const block = anchorEl.closest(SEMANTIC_BLOCK) ?? anchorEl
   const raw = block as HTMLElement
-  const blockText = normalizeText(raw.textContent ?? '').slice(0, 300)
+  const blockText = normalizeText(raw.textContent as string).slice(0, 300)
   let text = blockText
   if (caret !== undefined) {
     const exact = clipTextAroundOffset(caret.text, caret.offset)
