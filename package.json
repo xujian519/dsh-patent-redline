@@ -1,16 +1,16 @@
 {
-  "name": "dsh-redline-plugin",
+  "name": "dsh-patent-redline",
   "version": "0.1.0",
-  "description": "DeepSeek Harness plugin: point at a document, speak, and hand a redline capture to the agent",
+  "description": "DSH Patent redline and voice annotation plugin: draw on a review draft, speak the change, and hand traced marks to the agent",
   "author": "徐健 <xujian519@users.noreply.github.com>",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/xujian519/dsh-readline.git"
+    "url": "https://github.com/xujian519/dsh-patent-redline.git"
   },
-  "homepage": "https://github.com/xujian519/dsh-readline#readme",
+  "homepage": "https://github.com/xujian519/dsh-patent-redline#readme",
   "bugs": {
-    "url": "https://github.com/xujian519/dsh-readline/issues"
+    "url": "https://github.com/xujian519/dsh-patent-redline/issues"
   },
   "keywords": [
     "dsh",

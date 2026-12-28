@@ -27,7 +27,7 @@ body:
     id: plugin-version
     attributes:
       label: 插件版本
-      placeholder: dsh-redline-plugin 0.1.0
+      placeholder: dsh-patent-redline 0.1.0
     validations:
       required: true
   - type: input

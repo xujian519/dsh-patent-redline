@@ -1,13 +1,15 @@
-# dsh-redline（红线）
+# dsh-patent-redline（红线）
+
+**深则无隙**
 
 中文 | [English](./README.en.md)
 
-[![CI](https://github.com/xujian519/dsh-readline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xujian519/dsh-readline/actions/workflows/ci.yml)
+[![CI](https://github.com/xujian519/dsh-patent-redline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xujian519/dsh-patent-redline/actions/workflows/ci.yml)
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![platform](https://img.shields.io/badge/platform-macOS-lightgrey)
 
-**在专利审阅稿上圈画并口述，把带编号的红线批注连同关键帧交给 Agent 按标记改稿的 DSH 插件。**
+**DSH Patent 的红线与口述批注插件：在专利审阅稿上圈画并口述，把带编号的红线批注连同关键帧交给 Agent 按标记改稿。**
 
 ![红线录制演示（合成审阅稿）](docs/assets/demo.gif)
 
@@ -64,14 +66,14 @@ pnpm run start:desktop
 
 ```bash
 # 1. GitHub Release tarball（推荐）
-dsh plugin --profile desktop-runtime add https://github.com/xujian519/dsh-readline/releases/download/v0.1.0/dsh-redline-plugin-0.1.0.tgz
+dsh plugin --profile desktop-runtime add https://github.com/xujian519/dsh-patent-redline/releases/download/v0.1.0/dsh-patent-redline-0.1.0.tgz
 
-# 2. npm（首次发布后可用；包名为 dsh-redline-plugin）
-dsh plugin --profile desktop-runtime add dsh-redline-plugin
+# 2. npm（首次发布后可用；包名为 dsh-patent-redline）
+dsh plugin --profile desktop-runtime add dsh-patent-redline
 
 # 3. 本地源码
-git clone https://github.com/xujian519/dsh-readline.git
-cd dsh-readline && pnpm install && pnpm build && pnpm build:helper
+git clone https://github.com/xujian519/dsh-patent-redline.git
+cd dsh-patent-redline && pnpm install && pnpm build && pnpm build:helper
 dsh plugin --profile desktop-runtime add ./
 ```
 

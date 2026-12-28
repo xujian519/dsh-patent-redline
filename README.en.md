@@ -1,13 +1,15 @@
-# dsh-redline
+# dsh-patent-redline
+
+**深则无隙** · *deep understanding, seamless fit*
 
 [中文](./README.md) | English
 
-[![CI](https://github.com/xujian519/dsh-readline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xujian519/dsh-readline/actions/workflows/ci.yml)
+[![CI](https://github.com/xujian519/dsh-patent-redline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xujian519/dsh-patent-redline/actions/workflows/ci.yml)
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![platform](https://img.shields.io/badge/platform-macOS-lightgrey)
 
-**A DSH plugin: draw on a patent review draft, speak your redlines, and hand the numbered marks with keyframes to the agent for revision.**
+**The redline and voice-annotation plugin for DSH Patent: draw on a patent review draft and speak your changes, then hand the numbered marks and keyframes to the agent for revision.**
 
 ![Redline recording demo (synthetic review draft)](docs/assets/demo.gif)
 
@@ -64,14 +66,14 @@ Using the desktop profile `desktop-runtime` as an example, the recommended path 
 
 ```bash
 # 1. GitHub Release tarball (recommended)
-dsh plugin --profile desktop-runtime add https://github.com/xujian519/dsh-readline/releases/download/v0.1.0/dsh-redline-plugin-0.1.0.tgz
+dsh plugin --profile desktop-runtime add https://github.com/xujian519/dsh-patent-redline/releases/download/v0.1.0/dsh-patent-redline-0.1.0.tgz
 
-# 2. npm (after the first publish; package name is dsh-redline-plugin)
-dsh plugin --profile desktop-runtime add dsh-redline-plugin
+# 2. npm (after the first publish; package name is dsh-patent-redline)
+dsh plugin --profile desktop-runtime add dsh-patent-redline
 
 # 3. Local checkout
-git clone https://github.com/xujian519/dsh-readline.git
-cd dsh-readline && pnpm install && pnpm build && pnpm build:helper
+git clone https://github.com/xujian519/dsh-patent-redline.git
+cd dsh-patent-redline && pnpm install && pnpm build && pnpm build:helper
 dsh plugin --profile desktop-runtime add ./
 ```
 
