@@ -28,7 +28,7 @@
 
 ## Screenshots
 
-Screenshots and GIF use the synthetic review draft under `tests/fixtures/review/` and render the plugin's front-end components; see [docs/demo-script.md](./docs/demo-script.md) for the recording script.
+Screenshots and GIF use the synthetic review draft under `tests/fixtures/review/` and render the plugin's front-end components.
 
 | Recording | Finalizing |
 |---|---|
@@ -106,7 +106,7 @@ flowchart LR
 
 **v0.1 (M1/M2 usable)**: Redline composer button, recording capsule and annotation overlay, four mark tools and tray, 15 s window transcription, brief preview and idempotent `insertQuote` injection, `redline_inspect` / `redline_zoom` plus embedded skill, retry, permission preflight, startup recovery and cleanup, token-based theme and red-pen brand elements.
 
-Known limits and next steps (see [docs/progress.md](./docs/progress.md) and [docs/ROADMAP.md](./docs/ROADMAP.md)):
+Known limits and next steps (see [docs/ROADMAP.md](./docs/ROADMAP.md)):
 
 - macOS only; external installs currently need a source-run DSH Patent 0.4.x desktop; generic DSH compatibility is on the roadmap.
 - Keyframe time is estimated at mark end, and marks/transcription are approximately associated by 15 s windows; `paragraphId` / `figureId` semantic anchors (M4) await workbench `geometry.anchors`.
@@ -125,16 +125,13 @@ pnpm run test:coverage
 pnpm run check     # typecheck + lint + test:coverage + build
 ```
 
-`tests/` has 20 specs covering Host routes/store/transcription/tools/helper and Client components/action flows; the `src/**` coverage gate is 100% for statements, branches, functions and lines; CI runs `pnpm run check` on a macOS runner. Development rules and architecture constraints live in [AGENTS.md](./AGENTS.md) (Chinese), product decisions in [PLAN.md](./PLAN.md), platform findings in [docs/m0-findings.md](./docs/m0-findings.md), and the regression baseline in [docs/baseline.md](./docs/baseline.md).
+`tests/` has 20 specs covering Host routes/store/transcription/tools/helper and Client components/action flows; the `src/**` coverage gate is 100% for statements, branches, functions and lines; CI runs `pnpm run check` on a macOS runner. Development rules and architecture constraints live in [AGENTS.md](./AGENTS.md) (Chinese) and [docs/architecture.md](./docs/architecture.md).
 
 ## Docs
 
 - [Architecture](./docs/architecture.md)
 - [Roadmap](./docs/ROADMAP.md)
-- [Demo script](./docs/demo-script.md)
 - [Agent capture guide](./docs/redline-skill.md)
-- [Progress and TODO](./docs/progress.md)
-- [Decision notes](./docs/notes/)
 - [Contributing](./CONTRIBUTING.md)
 
 ## Author and license

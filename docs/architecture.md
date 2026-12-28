@@ -138,4 +138,4 @@ sequenceDiagram
 - 门禁命令：`pnpm run check`（`typecheck + lint + test:coverage + build`）。
 - 测试：`tests/` 共 20 份规格覆盖 Host、共享逻辑与 Client 组件/动画流程；`src/**` 的 statements、branches、functions、lines 覆盖率均为 100%，覆盖率门槛固定 100。
 - CI：`.github/workflows/ci.yml` 在 macOS runner 上使用 Node 24 与 pnpm 11.28.5 运行 `pnpm run check`。
-- 规范与决策：架构约束见 `AGENTS.md`；产品决策见 `PLAN.md`；实测与偏离见 `docs/m0-findings.md`；进度见 `docs/progress.md`；决策记录在 `docs/notes/`。
+- 规范与契约：架构约束见 `AGENTS.md`；数据模型与接口见 `src/shared/types.ts`；路线图见 `docs/ROADMAP.md`。

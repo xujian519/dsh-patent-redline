@@ -1,6 +1,6 @@
 # dsh-redline · 开发规范（AGENTS.md）
 
-本文件是本项目规范的**家**，一条规则只在这里写一次，别处只链接。内容取自 DeepSeek Harness（`~/projects/deepseek-harness`）的 `AGENTS.md`、`docs/core-guidelines/`、`docs/defensive-patterns/`、`docs/testing.md` 与 `packages/AGENTS.md`，按「外部单包 DSH 插件」的规模裁剪；与上游一致的条目沿用其原则，宿主特定的约束以本项目 `PLAN.md` 与 `docs/m0-findings.md` 的实测结论为准。
+本文件是本项目规范的**家**，一条规则只在这里写一次，别处只链接。内容取自 DeepSeek Harness（`~/projects/deepseek-harness`）的 `AGENTS.md`、`docs/core-guidelines/`、`docs/defensive-patterns/`、`docs/testing.md` 与 `packages/AGENTS.md`，按「外部单包 DSH 插件」的规模裁剪；与上游一致的条目沿用其原则，宿主特定的约束以本项目的实测结论为准。
 
 ## 1. 项目是什么
 
@@ -12,9 +12,9 @@
 | Client | `src/client/index.tsx` | `lib/client.js`（单文件 CJS，`window.__ModuleLoader__.load({ id, factory })` 包装） | 输入卡片「红线」按钮（`conversation.input.left`）、录制胶囊与标注浮层（`shell.overlay`）、麦克风与 WAV 分块上传、草稿引用注入、设置分区（`settings.section`） |
 | Native helper | `native/macos/RedlineHelper.swift` | `native/macos/build/RedlineHelper`（不入库） | ScreenCaptureKit 列窗口、按窗口 id 抓 PNG 关键帧并回报帧时间与缩放 |
 
-`src/shared/` 是两半共用的纯类型、常量和 HTTP 边界定义；`locales/{zh,en}.json` 是 Client 文案字典；`tests/*.spec.ts` 是 vitest 规格；`docs/` 存方案、实测记录与进度。
+`src/shared/` 是两半共用的纯类型、常量和 HTTP 边界定义；`locales/{zh,en}.json` 是 Client 文案字典；`tests/*.spec.ts` 是 vitest 规格；`docs/` 存架构、路线图、Agent 说明与截图素材。
 
-数据与契约的权威位置：产品决策与验收见 `PLAN.md`；平台实测与偏离见 `docs/m0-findings.md`；当前进度与缺口见 `docs/progress.md`；Agent 读捕获包的说明在 `docs/redline-skill.md`（与 `src/host/skill.ts` 内嵌文本保持一致）；数据模型与接口在 `src/shared/types.ts`。
+数据与契约的权威位置：Agent 读捕获包的说明在 `docs/redline-skill.md`（与 `src/host/skill.ts` 内嵌文本保持一致）；数据模型与接口在 `src/shared/types.ts`；架构与门禁说明在 `docs/architecture.md`；公开路线图在 `docs/ROADMAP.md`。
 
 ## 2. 不可违反的架构约束
 
@@ -74,9 +74,9 @@ pnpm build:helper     # 可选：编译 native/macos/build/RedlineHelper
 **已知缺口（诚实列出，不要当成已完成）：**
 
 1. 全量 `src/**` 覆盖率已达 100%（W4），门槛固定 100/100/100/100；CI 工作流已加入但远程仓库与 `main` 分支保护尚未建立，首次 push 后确认 Actions 运行结果。
-2. 负控制按人工三步执行（引入回归 → 确认变红 → 回退），结果记入 `docs/progress.md`；W2–W4 已对 lint 与覆盖率门槛做负控，改 `tsconfig.json` 或构建配置时按同法执行。
+2. 负控制按人工三步执行（引入回归 → 确认变红 → 回退），结果记入提交说明或本地进度记录；W2–W4 已对 lint 与覆盖率门槛做负控，改 `tsconfig.json` 或构建配置时按同法执行。
 3. Client 组件已有 jsdom 自动化测试；真机视觉走查仍依赖用户重启 DSH Patent 后手工走查，涉及 Client 的改动必须列出用户可执行的验收步骤，并说明哪部分没验证。
-4. 原生 helper 的真机项（TCC 权限归属、多显示器、异常退出回收）不在自动化门禁内，结果记入 `docs/m0-findings.md` / `docs/progress.md`。
+4. 原生 helper 的真机项（TCC 权限归属、多显示器、异常退出回收）不在自动化门禁内，结果记入本地实测记录。
 
 规则：完成前跑与改动面相称的门禁，只报告真正运行过的命令；`pnpm test` 通过不等于 Client 真机通过。改门禁本身必须按三步走（引入回归 → 确认变红 → 回退）。
 
@@ -90,7 +90,7 @@ pnpm build:helper     # 可选：编译 native/macos/build/RedlineHelper
 
 ## 5. 决策记录与文档
 
-非平凡变更（改行为、架构、对外契约、捕获包格式、清理策略、入口或权限策略）在同一批改动里更新相关文档，并写一条决策记录到 `docs/notes/{proposed|implemented|rejected}/<yyyy-mm-dd>-<topic>.md`：
+非平凡变更（改行为、架构、对外契约、捕获包格式、清理策略、入口或权限策略）在同一批改动里更新相关文档，并在本地写一条决策记录（`docs/notes/{proposed|implemented|rejected}/<yyyy-mm-dd>-<topic>.md`，不入库）：
 
 ```markdown
 # Note: <标题>
@@ -114,9 +114,6 @@ Status: implemented
 `## Alternatives considered` 是强制的；一条 note 不改写成另一个决策，另写一条并交叉链接。机械性/本地小改免写，但以下必须同批更新：
 
 - `README.md`：当前状态、已知偏离与运行方式；
-- `docs/progress.md`：完成项、已跑门禁与结果、待办勾选；
-- `PLAN.md`：产品决策或验收口径变化（改前先与用户确认）；
-- `docs/m0-findings.md`：新的平台实测结论与偏离；
 - `docs/redline-skill.md` 与 `src/host/skill.ts` 的 `REDLINE_SKILL`：Agent 说明必须一致；
 - `locales/zh.json` 与 `locales/en.json`：文案成对更新。
 
@@ -125,12 +122,12 @@ Status: implemented
 ## 6. 边界
 
 - **always**：先读 §2 再改代码；改行为同批更新测试与文档；改门禁带负控制；提交前跑 `pnpm run check`（或与改动面相称的门禁）并如实报告；Client 改动给出用户真机验收步骤。
-- **ask first**：改 Host / Client 契约（路由前缀、守卫头、请求/响应字段、草稿注入方式、`captureId` / `markId` 格式）；改捕获包文件布局或清理策略；引入新的运行时或 Client 依赖；放宽任何守卫、上限、权限或安全不变量；改 `PLAN.md` 的锁定决策；commit / push / 发布 / 改动桌面 profile。
+- **ask first**：改 Host / Client 契约（路由前缀、守卫头、请求/响应字段、草稿注入方式、`captureId` / `markId` 格式）；改捕获包文件布局或清理策略；引入新的运行时或 Client 依赖；放宽任何守卫、上限、权限或安全不变量；改已锁定的产品决策；commit / push / 发布 / 改动桌面 profile。
 - **never**：提交 secrets；在 `lib/` 或构建产物里手改代码；绕过 `ctx.effect` 做注册；给草稿挂图片附件或调用草稿附件接口；让工具接受任意路径；在日志或错误里写转写正文、锚定原文、音频或图像内容；把 Client 文案硬编码进组件；新增 `as unknown`；自行 quit / open 运行中的 DSH Patent。
 
 ## 7. 已知偏离与缺口（不要当成已完成）
 
-详见 `docs/progress.md` 的「已知偏离 / 缺口」：
+当前已知偏离与缺口：
 
 - 屏幕录制权限已做 fail-closed 预检（helper `permission` + Host `GET /dsh-redline/permission` + `begin` 服务端强制校验）；真机确认 TCC 归属 DSH Patent（`com.deepseek.harness`），授权与拒绝两条路径均已验证。
 - 预览卡注册在公开槽位 `conversation.input.dock`（仅在绑定会话的输入卡片上方显示）；引用 chip 移除由宿主 composer 的 `QuoteNode` remove 命令承担，插件不另做移除按钮。

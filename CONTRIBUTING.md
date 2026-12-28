@@ -17,7 +17,7 @@ pnpm build:helper
 ## 提交要求
 
 - PR 必须通过 CI 的 `check (macOS)` 任务。
-- 行为变化同步更新测试与文档；非平凡变更补一条决策记录（`docs/notes/{proposed|implemented|rejected}/`）。
+- 行为变化同步更新测试与文档；非平凡变更在本地补一条决策记录（`docs/notes/{proposed|implemented|rejected}/`，不入库）。
 - Client 改动在 PR 里列出真机走查步骤与未验证项。
 - 配置文件、脚本与测试都在类型检查范围内，不放宽 `tsconfig.json` 的严格开关。
 

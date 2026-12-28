@@ -12,7 +12,7 @@
 
 ## v0.2（M3：连续录屏）
 
-- 主窗口连续录屏与 contact sheet，新增 `redline_frames` 工具与视频设置；方案见 `docs/notes/proposed/2026-12-27-m3-continuous-recording.md`。
+- 主窗口连续录屏与 contact sheet，新增 `redline_frames` 工具与视频设置。
 
 ## 后续方向
 

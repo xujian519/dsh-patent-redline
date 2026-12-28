@@ -28,7 +28,7 @@
 
 ## 界面截图
 
-以下截图与 GIF 使用合成审阅稿 `tests/fixtures/review/`，由插件前端组件渲染；录制脚本见 [docs/demo-script.md](./docs/demo-script.md)。
+以下截图与 GIF 使用合成审阅稿 `tests/fixtures/review/`，由插件前端组件渲染。
 
 | 录制中 | 生成中 |
 |---|---|
@@ -106,7 +106,7 @@ flowchart LR
 
 **v0.1（M1/M2 可用）**：输入卡片「红线」按钮、录制胶囊与标注浮层、四类标记与托盘、15 s 窗口转写、简报预览与 `insertQuote` 幂等注入、`redline_inspect` / `redline_zoom` 与内嵌 skill、失败重试、权限预检、启动恢复与清理、token 主题与红笔品牌元素。
 
-已知限制与待办（详见 [docs/progress.md](./docs/progress.md) 与 [docs/ROADMAP.md](./docs/ROADMAP.md)）：
+已知限制与待办（详见 [docs/ROADMAP.md](./docs/ROADMAP.md)）：
 
 - 仅支持 macOS；外部安装依赖从源码运行 DSH Patent 0.4.x 桌面端，兼容官方 DSH 在路线图中。
 - 抓帧时间为标记结束时刻估算，转写与标记按 15 s 窗口近似关联；`paragraphId` / `figureId` 语义锚点待 M4 接入工作台 `geometry.anchors`。
@@ -125,16 +125,13 @@ pnpm run test:coverage
 pnpm run check     # typecheck + lint + test:coverage + build
 ```
 
-`tests/` 共 20 份规格覆盖 Host 路由/存储/转写/工具/helper 与 Client 组件/动作流程；`src/**` 覆盖率门槛为 statements、branches、functions、lines 100%；CI 在 macOS runner 上运行 `pnpm run check`。开发规范与架构约束见 [AGENTS.md](./AGENTS.md)，产品决策见 [PLAN.md](./PLAN.md)，实测与偏离记录见 [docs/m0-findings.md](./docs/m0-findings.md)，回归基线见 [docs/baseline.md](./docs/baseline.md)。
+`tests/` 共 20 份规格覆盖 Host 路由/存储/转写/工具/helper 与 Client 组件/动作流程；`src/**` 覆盖率门槛为 statements、branches、functions、lines 100%；CI 在 macOS runner 上运行 `pnpm run check`。开发规范与架构约束见 [AGENTS.md](./AGENTS.md)，架构说明见 [docs/architecture.md](./docs/architecture.md)。
 
 ## 文档
 
 - [架构说明](./docs/architecture.md)
 - [路线图](./docs/ROADMAP.md)
-- [演示素材脚本](./docs/demo-script.md)
 - [Agent 读捕获包说明](./docs/redline-skill.md)
-- [开发进度与待办](./docs/progress.md)
-- [决策记录](./docs/notes/)
 - [贡献指南](./CONTRIBUTING.md)
 
 ## 作者与协议

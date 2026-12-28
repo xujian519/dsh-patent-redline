@@ -7,7 +7,7 @@
 - [ ] `pnpm run check` 通过
 - [ ] 行为变化有对应测试（或说明无法自动测试的原因）
 - [ ] 涉及 Client 时列出真机走查步骤与未验证项
-- [ ] 已同步相关文档（README / docs/progress.md / 决策记录 / locales）
+- [ ] 已同步相关文档（README / docs / locales）
 
 ## 隐私与安全
 
