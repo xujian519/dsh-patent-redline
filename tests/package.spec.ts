@@ -8,4 +8,15 @@ describe('package manifest contract', () => {
     expect(pkg.name).toBe('dsh-redline-plugin')
     expect(pkg.dsh.client.platform).toBe('web')
   })
+
+  it('points package links at the public repository', () => {
+    expect(pkg.repository.url).toBe('https://github.com/xujian519/dsh-readline.git')
+    expect(pkg.homepage).toBe('https://github.com/xujian519/dsh-readline#readme')
+    expect(pkg.bugs.url).toBe('https://github.com/xujian519/dsh-readline/issues')
+  })
+
+  it('ships built host, client and native helper outputs in the package', () => {
+    expect(pkg.files).toContain('lib')
+    expect(pkg.files).toContain('native/macos/build/RedlineHelper')
+  })
 })

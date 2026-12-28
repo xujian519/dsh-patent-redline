@@ -6,11 +6,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/xujian519/dsh-redline.git"
+    "url": "https://github.com/xujian519/dsh-readline.git"
   },
-  "homepage": "https://github.com/xujian519/dsh-redline#readme",
+  "homepage": "https://github.com/xujian519/dsh-readline#readme",
   "bugs": {
-    "url": "https://github.com/xujian519/dsh-redline/issues"
+    "url": "https://github.com/xujian519/dsh-readline/issues"
   },
   "keywords": [
     "dsh",
@@ -38,6 +38,7 @@
     "lib",
     "locales",
     "native/macos/RedlineHelper.swift",
+    "native/macos/build/RedlineHelper",
     "cordis.patch.yml",
     "README.md",
     "LICENSE"
@@ -82,6 +83,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "check": "pnpm run typecheck && pnpm run lint && pnpm run test:coverage && pnpm run build",
+    "prepack": "pnpm build && pnpm build:helper",
     "build:helper": "mkdir -p native/macos/build && swiftc -O -o native/macos/build/RedlineHelper native/macos/RedlineHelper.swift -framework AppKit -framework ScreenCaptureKit"
   }
 }

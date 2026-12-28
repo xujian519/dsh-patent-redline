@@ -2,7 +2,7 @@
 
 [中文](./README.md) | English
 
-[![CI](https://github.com/xujian519/dsh-redline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xujian519/dsh-redline/actions/workflows/ci.yml)
+[![CI](https://github.com/xujian519/dsh-readline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xujian519/dsh-readline/actions/workflows/ci.yml)
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![platform](https://img.shields.io/badge/platform-macOS-lightgrey)
@@ -47,7 +47,7 @@ Screenshots and GIF use the synthetic review draft under `tests/fixtures/review/
 ### Prerequisites
 
 - macOS (ScreenCaptureKit; grant Screen Recording and Microphone to DSH Patent)
-- Node.js >= 24.9, pnpm 11.28.5, Xcode Command Line Tools (to build the native helper)
+- Node.js >= 24.9, pnpm 11.28.5, Xcode Command Line Tools (needed only for source installs or building the helper yourself; the Release tarball and npm package ship a prebuilt Apple Silicon helper)
 - DSH Patent 0.4.x (`engines.dsh` requires `>=0.4.0-alpha.1 <0.5.0`). The latest public desktop release (`0.2.1-alpha.3`) does not satisfy this range; run it from source:
 
 ```bash
@@ -60,22 +60,22 @@ pnpm run start:desktop
 
 ### Install the plugin
 
-Using the desktop profile `desktop-runtime` as an example, pick one:
+Using the desktop profile `desktop-runtime` as an example, the recommended path is the GitHub Release tarball (one command; it ships `lib/` build outputs and a prebuilt Apple Silicon helper):
 
 ```bash
-# 1. npm (after v0.1.0 is published; package name is dsh-redline-plugin)
+# 1. GitHub Release tarball (recommended)
+dsh plugin --profile desktop-runtime add https://github.com/xujian519/dsh-readline/releases/download/v0.1.0/dsh-redline-plugin-0.1.0.tgz
+
+# 2. npm (after the first publish; package name is dsh-redline-plugin)
 dsh plugin --profile desktop-runtime add dsh-redline-plugin
 
-# 2. GitHub Release tarball
-dsh plugin --profile desktop-runtime add ./dsh-redline-plugin-0.1.0.tgz
-
 # 3. Local checkout
-git clone https://github.com/xujian519/dsh-redline.git
-cd dsh-redline && pnpm install && pnpm build
+git clone https://github.com/xujian519/dsh-readline.git
+cd dsh-readline && pnpm install && pnpm build && pnpm build:helper
 dsh plugin --profile desktop-runtime add ./
 ```
 
-If `dsh` is not on your PATH, run `pnpm dsh plugin ...` inside the DSH Patent checkout. npm and tarball installs do not ship build outputs: run `pnpm build:helper` in the installed plugin directory (or `swiftc -O -o native/macos/build/RedlineHelper native/macos/RedlineHelper.swift -framework AppKit -framework ScreenCaptureKit`). On first use, grant Screen Recording and Microphone to DSH Patent in System Settings → Privacy & Security. Host changes require restarting DSH Patent; Client changes only need a page refresh.
+If `dsh` is not on your PATH, run `pnpm dsh plugin ...` inside the DSH Patent checkout; start and fully quit the desktop app before editing the `desktop-runtime` profile. The Release tarball and npm package include `lib/` and `native/macos/build/RedlineHelper` (Apple Silicon), so no local build is needed; on Intel Macs or other architectures, build the helper from source with `pnpm build:helper` before installing, or point `REDLINE_HELPER_PATH` at your own helper. On first use, grant Screen Recording and Microphone to DSH Patent in System Settings → Privacy & Security. Host changes require restarting DSH Patent; Client changes only need a page refresh.
 
 ## Privacy and security boundaries
 
@@ -111,7 +111,7 @@ Known limits and next steps (see [docs/ROADMAP.md](./docs/ROADMAP.md)):
 - macOS only; external installs currently need a source-run DSH Patent 0.4.x desktop; generic DSH compatibility is on the roadmap.
 - Keyframe time is estimated at mark end, and marks/transcription are approximately associated by 15 s windows; `paragraphId` / `figureId` semantic anchors (M4) await workbench `geometry.anchors`.
 - M3 (continuous recording, contact sheet, `redline_frames`, video settings) is not implemented yet.
-- CI Actions and `main` branch protection are configured after the first push to the remote repository.
+- CI Actions run on the remote repository; `main` branch protection is still to be configured.
 
 ## Development and gates
 
@@ -119,6 +119,7 @@ Known limits and next steps (see [docs/ROADMAP.md](./docs/ROADMAP.md)):
 pnpm install
 pnpm build         # build lib/index.js and lib/client.js
 pnpm build:helper  # build native/macos/build/RedlineHelper
+pnpm pack          # prepack builds lib/ and the helper, then packs the tarball
 pnpm test
 pnpm run lint
 pnpm run test:coverage

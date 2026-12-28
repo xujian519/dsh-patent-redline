@@ -2,7 +2,7 @@
 
 中文 | [English](./README.en.md)
 
-[![CI](https://github.com/xujian519/dsh-redline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xujian519/dsh-redline/actions/workflows/ci.yml)
+[![CI](https://github.com/xujian519/dsh-readline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xujian519/dsh-readline/actions/workflows/ci.yml)
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 ![platform](https://img.shields.io/badge/platform-macOS-lightgrey)
@@ -47,7 +47,7 @@
 ### 前置条件
 
 - macOS（ScreenCaptureKit；屏幕录制与麦克风权限授予 DSH Patent）
-- Node.js >= 24.9、pnpm 11.28.5、Xcode Command Line Tools（编译 native helper）
+- Node.js >= 24.9、pnpm 11.28.5、Xcode Command Line Tools（仅从源码安装或自行编译 helper 时需要；Release tarball 与 npm 包已随附 Apple Silicon 预编译 helper）
 - DSH Patent 0.4.x（`engines.dsh` 要求 `>=0.4.0-alpha.1 <0.5.0`）。当前公开桌面 Release（`0.2.1-alpha.3`）不满足该范围，需从源码运行：
 
 ```bash
@@ -60,22 +60,22 @@ pnpm run start:desktop
 
 ### 安装插件
 
-以桌面 profile `desktop-runtime` 为例，三选一：
+以桌面 profile `desktop-runtime` 为例，推荐直接用 GitHub Release tarball（一条命令，包内已含 `lib/` 构建产物与 Apple Silicon 预编译 helper）：
 
 ```bash
-# 1. npm（v0.1.0 发布后可用；包名为 dsh-redline-plugin）
+# 1. GitHub Release tarball（推荐）
+dsh plugin --profile desktop-runtime add https://github.com/xujian519/dsh-readline/releases/download/v0.1.0/dsh-redline-plugin-0.1.0.tgz
+
+# 2. npm（首次发布后可用；包名为 dsh-redline-plugin）
 dsh plugin --profile desktop-runtime add dsh-redline-plugin
 
-# 2. GitHub Release tarball
-dsh plugin --profile desktop-runtime add ./dsh-redline-plugin-0.1.0.tgz
-
 # 3. 本地源码
-git clone https://github.com/xujian519/dsh-redline.git
-cd dsh-redline && pnpm install && pnpm build
+git clone https://github.com/xujian519/dsh-readline.git
+cd dsh-readline && pnpm install && pnpm build && pnpm build:helper
 dsh plugin --profile desktop-runtime add ./
 ```
 
-没有全局 `dsh` 命令时，在 DSH Patent 源码目录用 `pnpm dsh plugin ...` 代替。npm 与 tarball 安装不带编译产物，安装后在插件目录执行 `pnpm build:helper`（或直接 `swiftc -O -o native/macos/build/RedlineHelper native/macos/RedlineHelper.swift -framework AppKit -framework ScreenCaptureKit`）。首次使用按系统提示在「系统设置 → 隐私与安全性」为 DSH Patent 授予屏幕录制与麦克风权限。Host 改动需重启 DSH Patent 生效，Client 改动刷新页面即可。
+没有全局 `dsh` 命令时，在 DSH Patent 源码目录用 `pnpm dsh plugin ...` 代替；操作 `desktop-runtime` profile 需先启动并完全退出桌面端。Release tarball 与 npm 包已包含 `lib/` 与 `native/macos/build/RedlineHelper`（Apple Silicon），安装后无需本地构建；Intel Mac 或其他架构请从源码运行 `pnpm build:helper` 后安装，或用 `REDLINE_HELPER_PATH` 指向自编 helper。首次使用按系统提示在「系统设置 → 隐私与安全性」为 DSH Patent 授予屏幕录制与麦克风权限。Host 改动需重启 DSH Patent 生效，Client 改动刷新页面即可。
 
 ## 隐私与安全边界
 
@@ -111,7 +111,7 @@ flowchart LR
 - 仅支持 macOS；外部安装依赖从源码运行 DSH Patent 0.4.x 桌面端，兼容官方 DSH 在路线图中。
 - 抓帧时间为标记结束时刻估算，转写与标记按 15 s 窗口近似关联；`paragraphId` / `figureId` 语义锚点待 M4 接入工作台 `geometry.anchors`。
 - M3（连续录屏、contact sheet、`redline_frames`、视频设置）尚未实现。
-- 远程仓库的 CI Actions 与 `main` 分支保护待首次 push 后配置。
+- 远程仓库 CI Actions 已运行；`main` 分支保护待配置。
 
 ## 开发与门禁
 
@@ -119,6 +119,7 @@ flowchart LR
 pnpm install
 pnpm build         # 生成 lib/index.js 与 lib/client.js
 pnpm build:helper  # 编译 native/macos/build/RedlineHelper
+pnpm pack          # prepack 构建 lib/ 与 helper 并产出分发包
 pnpm test
 pnpm run lint
 pnpm run test:coverage
