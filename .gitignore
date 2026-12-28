@@ -4,3 +4,11 @@ coverage/
 .DS_Store
 *.log
 native/macos/build/
+.claude/
+PLAN.md
+docs/progress.md
+docs/notes/
+docs/baseline.md
+docs/m0-findings.md
+docs/demo-script.md
+docs/prototypes/
