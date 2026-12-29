@@ -15,7 +15,9 @@ concurrency:
 jobs:
   check:
     name: check (macOS)
-    runs-on: macos-latest
+    # GitHub-hosted arm64 macOS runners (macos-latest / macos-15 / macos-26) hit
+    # capacity limits that can leave jobs unacquired; the Intel image starts reliably.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
