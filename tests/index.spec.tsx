@@ -13,6 +13,7 @@ vi.mock('../src/client/host-api', () => ({
   finishCapture: vi.fn(),
   markCapture: vi.fn(),
   markCaptureInjected: vi.fn(),
+  requestScreenPermission: vi.fn(),
   retryCapture: vi.fn(),
   subscribeProgress: vi.fn(),
   undoMark: vi.fn(),
@@ -310,6 +311,65 @@ describe('start action', () => {
       expect(state.message).toBe(state.notice?.message)
       expect(vi.mocked(env.audio.startMicCapture)).not.toHaveBeenCalled()
     }
+  })
+
+  it('requests screen permission from the notice and starts once granted', async () => {
+    const env = await mountClient()
+    stubDefaults(env)
+    env.state.set({ phase: 'idle', marks: [] })
+    env.actions.requestPermission()
+    env.state.set({ phase: 'recording', marks: [], notice: { kind: 'screen', message: 'm' } })
+    env.actions.requestPermission()
+    env.state.set({ phase: 'idle', marks: [], notice: { kind: 'mic', message: 'm' } })
+    env.actions.requestPermission()
+    expect(vi.mocked(env.hostApi.requestScreenPermission)).not.toHaveBeenCalled()
+
+    // A capture already checking permission keeps the action busy-guarded.
+    const busyEnv = await mountClient()
+    stubDefaults(busyEnv)
+    let releasePermission!: (value: { ok: true; granted: true }) => void
+    vi.mocked(busyEnv.hostApi.checkScreenPermission).mockReturnValueOnce(new Promise(resolve => { releasePermission = resolve }))
+    busyEnv.state.set({ phase: 'idle', marks: [] })
+    busyEnv.actions.start('s1')
+    busyEnv.state.patch({ notice: { kind: 'screen', message: 'm' } })
+    busyEnv.actions.requestPermission()
+    expect(vi.mocked(busyEnv.hostApi.requestScreenPermission)).not.toHaveBeenCalled()
+    releasePermission({ ok: true, granted: true })
+    await flush()
+    busyEnv.actions.cancel()
+    await flush()
+
+    env.state.set({ phase: 'idle', marks: [], notice: { kind: 'screen', message: 'm' }, lastSessionId: 's1' })
+    vi.mocked(env.hostApi.requestScreenPermission).mockResolvedValueOnce({ ok: true, granted: true })
+    env.actions.requestPermission()
+    await flush(10)
+    expect(env.state.getSnapshot().notice).toBeUndefined()
+    expect(env.state.getSnapshot().phase).toBe('recording')
+    expect(vi.mocked(env.hostApi.beginCapture)).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 's1' }))
+    env.actions.cancel()
+    await flush()
+  })
+
+  it('reports pending and failed screen permission requests', async () => {
+    const env = await mountClient()
+    stubDefaults(env)
+    const cases = [
+      { value: { ok: true as const, granted: false, reason: '未授权' }, message: 'T:notice.screen.requested（未授权）' },
+      { value: { ok: true as const, granted: false }, message: 'T:notice.screen.requested' },
+    ]
+    for (const entry of cases) {
+      env.state.set({ phase: 'idle', marks: [], notice: { kind: 'screen', message: 'm' }, lastSessionId: 's1' })
+      vi.mocked(env.hostApi.requestScreenPermission).mockResolvedValueOnce(entry.value)
+      env.actions.requestPermission()
+      await flush()
+      expect(env.state.getSnapshot().notice).toEqual({ kind: 'screen', message: entry.message })
+      expect(env.state.getSnapshot().message).toBe(entry.message)
+    }
+    env.state.set({ phase: 'idle', marks: [], notice: { kind: 'screen', message: 'm' }, lastSessionId: 's1' })
+    vi.mocked(env.hostApi.requestScreenPermission).mockRejectedValueOnce(new Error('helper crashed'))
+    env.actions.requestPermission()
+    await flush()
+    expect(env.state.getSnapshot().notice).toEqual({ kind: 'screen', message: 'T:startFailed: helper crashed' })
   })
 
   it('recognizes microphone permission failures by error name, message and non-Error values', async () => {

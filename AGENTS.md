@@ -129,7 +129,7 @@ Status: implemented
 
 当前已知偏离与缺口：
 
-- 屏幕录制权限已做 fail-closed 预检（helper `permission` + Host `GET /dsh-redline/permission` + `begin` 服务端强制校验）；真机确认 TCC 归属 DSH Patent（`com.deepseek.harness`），授权与拒绝两条路径均已验证。
+- 屏幕录制权限已做 fail-closed 预检（helper `permission` + Host `GET /dsh-redline/permission` + `begin` 服务端强制校验），并提供用户触发的重新授权链路（helper `request-permission` 调 `CGRequestScreenCaptureAccess` + Host `POST /dsh-redline/permission/request` + 引导卡「请求授权」按钮），用于 DSH Patent 经 ad-hoc 重签后 TCC csreq 不匹配时登记新 cdhash；真机确认 TCC 归属 DSH Patent（`com.deepseek.harness`），授权与拒绝两条路径均已验证。
 - 预览卡注册在公开槽位 `conversation.input.dock`（仅在绑定会话的输入卡片上方显示）；引用 chip 移除由宿主 composer 的 `QuoteNode` remove 命令承担，插件不另做移除按钮。
 - 上传通道因 typert Remote 外部单包不可用回退为同源 HTTP 路由。
 - 时间轴抓帧时间为标记结束时刻估算：偏移按 list/capture 调用区间交集中点换算，未做专门真机抽测（由日常使用与 M3 前抽测覆盖）。

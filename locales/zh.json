@@ -69,7 +69,9 @@
   "notice.mic.title": "麦克风权限被拒",
   "notice.mic.body": "请在 macOS 系统设置 → 隐私与安全性 → 麦克风 中勾选 DSH Patent，然后重试。",
   "notice.screen.title": "屏幕录制权限未授权",
-  "notice.screen.body": "请在系统设置 → 隐私与安全性 → 屏幕录制 中勾选 DSH Patent 或 RedlineHelper，然后点「重试」；未授权前不会开始录制，也不会退化为无关键帧捕获。",
+  "notice.screen.body": "请先点「请求授权」触发系统弹窗，再到系统设置 → 隐私与安全性 → 屏幕录制 中允许 DSH Patent，然后点「重试」。重新构建过的 DSH Patent 签名会变化，需要重新授权；未授权前不会开始录制，也不会退化为无关键帧捕获。",
+  "notice.screen.request": "请求授权",
+  "notice.screen.requested": "已请求屏幕录制权限，请在系统设置中允许 DSH Patent 后点「重试」",
   "notice.retry": "重试",
   "screenDenied": "屏幕录制权限未授权",
   "notice.dismiss": "知道了"

@@ -31,6 +31,9 @@ beforeEach(async () => {
     screenPermission: async () => screenAllowed
       ? { ok: true as const, granted: true }
       : { ok: true as const, granted: false, reason: '屏幕录制权限未授权' },
+    screenPermissionRequest: async () => screenAllowed
+      ? { ok: true as const, granted: true }
+      : { ok: true as const, granted: false, reason: '已请求，等待用户在系统设置中允许' },
   })
   server = createServer((req: IncomingMessage, res: ServerResponse) => { void handler(req, res) })
   await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', resolve) })
@@ -97,6 +100,19 @@ describe('dsh-redline HTTP routes', () => {
     expect(await denied.json()).toEqual({ ok: true, granted: false, reason: '屏幕录制权限未授权' })
 
     const unguarded = await fetch(`${base}${ROUTE_PREFIX}/permission`)
+    expect(unguarded.status).toBe(403)
+  })
+
+  it('requests screen-recording permission through the guarded route', async () => {
+    const granted = await post('/permission/request', {})
+    expect(granted.status).toBe(200)
+    expect(await granted.json()).toEqual({ ok: true, granted: true })
+
+    screenAllowed = false
+    const pending = await post('/permission/request', {})
+    expect(await pending.json()).toEqual({ ok: true, granted: false, reason: '已请求，等待用户在系统设置中允许' })
+
+    const unguarded = await fetch(`${base}${ROUTE_PREFIX}/permission/request`, { method: 'POST' })
     expect(unguarded.status).toBe(403)
   })
 
@@ -352,6 +368,14 @@ describe('dsh-redline HTTP routes', () => {
     })
     expect(permission.status).toBe(200)
     expect(JSON.parse(permission.body)).toMatchObject({ ok: true, granted: false })
+
+    const request = await invoke(defaultHandler, {
+      method: 'POST', url: `${ROUTE_PREFIX}/permission/request`,
+      headers: { [GUARD_HEADER]: '1', 'content-type': 'application/json' }, chunks: ['{}'],
+    })
+    expect(request.status).toBe(200)
+    expect(JSON.parse(request.body)).toMatchObject({ ok: true, granted: false })
+    expect(JSON.parse(request.body).reason).toContain('RedlineHelper')
 
     const noSpeech = await invoke(defaultHandler, {
       method: 'GET', url: `${ROUTE_PREFIX}/settings`, headers: { [GUARD_HEADER]: '1' },

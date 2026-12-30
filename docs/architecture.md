@@ -39,7 +39,7 @@ flowchart LR
   Api -->|HTTP + guard header| Routes
   Routes --> StoreFS
   Routes --> Finalize
-  Routes -->|checkScreenPermission| Helper
+  Routes -->|permission / request-permission| Helper
   Finalize --> Transcribe
   Transcribe --> Speech
   Finalize --> Helper
@@ -53,7 +53,7 @@ flowchart LR
 
 - **Host 半**：`src/index.ts` 与 `src/host/`，负责 HTTP 路由、捕获包原子落盘、清理与启动恢复、分段转写、简报、Agent 工具与内嵌 skill，并管理原生 helper 子进程。
 - **Client 半**：`src/client/`，负责槽位注册、录制胶囊与标注浮层、音频采集与 WAV 分块、草稿引用注入与设置页，产物打包成单文件 CJS。
-- **原生 helper**：`native/macos/RedlineHelper.swift`，列窗口、按窗口 id 抓 PNG 关键帧并回报帧时间与缩放；由 Host 独占生命周期。
+- **原生 helper**：`native/macos/RedlineHelper.swift`，列窗口、按窗口 id 抓 PNG 关键帧并回报帧时间与缩放，并执行屏幕录制权限预检与请求；由 Host 独占生命周期。
 - **共享层**：`src/shared/types.ts` 与 `src/shared/http.ts` 定义两半共用的类型、路由前缀、守卫头与请求体/分块上限。
 
 ## 2. 组件与槽位
@@ -82,6 +82,7 @@ sequenceDiagram
   U->>C: 点击「红线」
   C->>H: GET /dsh-redline/permission
   H->>N: permission
+  Note over C,N: 未授权时用户点「请求授权」→ POST /dsh-redline/permission/request → request-permission（CGRequestScreenCaptureAccess）
   C->>C: 采集麦克风（16 kHz 单声道）
   C->>H: POST /capture/begin
   H-->>C: captureId / 时间轴基准
@@ -113,7 +114,7 @@ sequenceDiagram
 | 收尾 | `src/host/finalize.ts` | 标记校验与入库、关键帧抓取与时钟映射、转写/简报生成、重试、`injected` 标记 |
 | 转写 | `src/host/transcribe.ts`、`src/host/wav.ts` | 15 s 固定窗口 + 1 s 重叠去重，WAV 解析/切片 |
 | 简报 | `src/host/brief.ts` | 标记清单、窗口近似关联、纯文本引用 |
-| helper | `src/host/helper.ts`、`native/macos/RedlineHelper.swift` | 查找/启动 helper、权限预检、窗口筛选、抓帧与时间轴换算 |
+| helper | `src/host/helper.ts`、`native/macos/RedlineHelper.swift` | 查找/启动 helper、权限预检与请求、窗口筛选、抓帧与时间轴换算 |
 | 工具与 skill | `src/host/tools.ts`、`src/host/skill.ts` | `redline_inspect` / `redline_zoom` 只接受 captureId 与内部 markId，路径只在捕获根目录内解析 |
 | Client 状态与动作 | `src/client/state.ts`、`src/client/actions.ts`、`src/client/index.tsx` | 单活动捕获状态机、上下文锁、失败重试与重传、草稿 `insertQuote` 幂等 |
 | Client 采集与网络 | `src/client/audio.ts`、`src/client/host-api.ts` | 麦克风采集、WAV 编码分块、带守卫头的 fetch、SSE 进度流 |
@@ -136,6 +137,6 @@ sequenceDiagram
 ## 7. 开发与门禁
 
 - 门禁命令：`pnpm run check`（`typecheck + lint + test:coverage + build`）。
-- 测试：`tests/` 共 20 份规格覆盖 Host、共享逻辑与 Client 组件/动画流程；`src/**` 的 statements、branches、functions、lines 覆盖率均为 100%，覆盖率门槛固定 100。
+- 测试：`tests/` 共 21 份规格覆盖 Host、共享逻辑与 Client 组件/动画流程；`src/**` 的 statements、branches、functions、lines 覆盖率均为 100%，覆盖率门槛固定 100。
 - CI：`.github/workflows/ci.yml` 在 macOS runner 上使用 Node 24 与 pnpm 11.28.5 运行 `pnpm run check`。
 - 规范与契约：架构约束见 `AGENTS.md`；数据模型与接口见 `src/shared/types.ts`；路线图见 `docs/ROADMAP.md`。

@@ -1,6 +1,7 @@
 // dsh-redline macOS helper (M0 spike).
 // Single-file ScreenCaptureKit helper:
 //   RedlineHelper permission
+//   RedlineHelper request-permission
 //   RedlineHelper list
 //   RedlineHelper capture --window <id> --out <png path>
 // Prints one JSON object per invocation on stdout.
@@ -115,12 +116,17 @@ func capture(windowId: CGWindowID, outPath: String) async -> Never {
 _ = NSApplication.shared
 let args = Array(CommandLine.arguments.dropFirst())
 guard let command = args.first else {
-  fail("usage", "usage: RedlineHelper permission | list | capture --window <id> --out <path>")
+  fail("usage", "usage: RedlineHelper permission | request-permission | list | capture --window <id> --out <path>")
 }
 
 switch command {
 case "permission":
   // Preflight only: never prompts, reports the TCC answer for the responsible app.
+  emit(["ok": true, "granted": CGPreflightScreenCaptureAccess(), "tMs": monotonicMs()])
+case "request-permission":
+  // Prompts macOS and registers the current code signature with TCC; required
+  // after an ad-hoc rebuild invalidates the previous requirement.
+  _ = CGRequestScreenCaptureAccess()
   emit(["ok": true, "granted": CGPreflightScreenCaptureAccess(), "tMs": monotonicMs()])
 case "list":
   if #available(macOS 14.0, *) {

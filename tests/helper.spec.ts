@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  captureMainWindow, checkScreenPermission, findHelper, helperCandidates, pickAppWindow,
+  captureMainWindow, checkScreenPermission, findHelper, helperCandidates, pickAppWindow, requestScreenPermission,
 } from '../src/host/helper'
 
 interface ScriptOptions {
   readonly permission?: unknown
+  readonly requestPermission?: unknown
   readonly list?: unknown
   readonly capture?: unknown
   readonly stderr?: string
@@ -39,6 +40,10 @@ if (options.stderr !== undefined) process.stderr.write(options.stderr)
 if (options.exitCode !== undefined) process.exit(options.exitCode)
 if (args[0] === 'permission') {
   process.stdout.write(options.invalidJson ? 'not json' : JSON.stringify(options.permission))
+  process.exit(0)
+}
+if (args[0] === 'request-permission') {
+  process.stdout.write(JSON.stringify(options.requestPermission))
   process.exit(0)
 }
 if (args[0] === 'list') {
@@ -164,6 +169,18 @@ describe('checkScreenPermission', () => {
     process.env.REDLINE_HELPER_PATH = await installHelper({ permission: { ok: true, granted: true } })
     vi.spyOn(JSON, 'parse').mockImplementationOnce(() => { throw 'raw failure' })
     expect(await checkScreenPermission()).toEqual({ ok: true, granted: false, reason: 'raw failure' })
+  })
+})
+
+describe('requestScreenPermission', () => {
+  it('invokes the request command and reports its granted answer', async () => {
+    process.env.REDLINE_HELPER_PATH = await installHelper({ requestPermission: { ok: true, granted: true } })
+    expect(await requestScreenPermission()).toEqual({ ok: true, granted: true })
+  })
+
+  it('stays not granted when the user has not enabled access yet', async () => {
+    process.env.REDLINE_HELPER_PATH = await installHelper({ requestPermission: { ok: true, granted: false } })
+    expect(await requestScreenPermission()).toEqual({ ok: true, granted: false, reason: '屏幕录制权限未授权' })
   })
 })
 

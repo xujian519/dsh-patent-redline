@@ -26,4 +26,6 @@ export interface RedlineActions {
   closePreview: () => void
   /** Dismiss a permission guidance card. */
   dismissNotice: () => void
+  /** Ask macOS to prompt for screen-recording permission from the guidance card. */
+  requestPermission: () => void
 }

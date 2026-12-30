@@ -508,7 +508,12 @@ export function RedlineOverlay({ t, actions }: RedlineProps & { actions: Redline
           </div>
           <div className="redline-quiet" style={{ fontSize: 11, marginBottom: 10, wordBreak: 'break-word' }}>{state.notice.message}</div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-            <button type="button" onClick={() => { actions.dismissNotice(); actions.start(state.lastSessionId) }} className={buttonClass('primary', 'md')}>
+            {state.notice.kind === 'screen' && (
+              <button type="button" onClick={actions.requestPermission} className={buttonClass('primary', 'md')}>
+                {tr('notice.screen.request', '请求授权')}
+              </button>
+            )}
+            <button type="button" onClick={() => { actions.dismissNotice(); actions.start(state.lastSessionId) }} className={buttonClass(state.notice.kind === 'mic' ? 'primary' : 'ghost', 'md')}>
               {tr('notice.retry', '重试')}
             </button>
             <button type="button" onClick={actions.dismissNotice} className={buttonClass('ghost', 'md')}>{tr('notice.dismiss', '知道了')}</button>

@@ -17,6 +17,7 @@ export function makeActions() {
     injectQuote: vi.fn<RedlineActions['injectQuote']>(() => true),
     closePreview: vi.fn<RedlineActions['closePreview']>(),
     dismissNotice: vi.fn<RedlineActions['dismissNotice']>(),
+    requestPermission: vi.fn<RedlineActions['requestPermission']>(),
   }
 }
 

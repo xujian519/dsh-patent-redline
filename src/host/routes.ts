@@ -11,7 +11,7 @@ import { GUARD_HEADER, MAX_BODY_BYTES, MAX_CHUNK_BYTES, ROUTE_PREFIX } from '../
 import type { ProgressEvent, ScreenPermissionResult, SettingsResult } from '../shared/types.ts'
 import { beginCapture, cancelCapture, isCaptureId, redlineRoot, storeChunk } from './store.ts'
 import { addMark, finalizeCapture, markInjected, retryFinalize, undoLastMark, validateMarkInput } from './finalize.ts'
-import { checkScreenPermission } from './helper.ts'
+import { checkScreenPermission, requestScreenPermission } from './helper.ts'
 import type { SpeechServiceLike } from './transcribe.ts'
 
 export { GUARD_HEADER, ROUTE_PREFIX }
@@ -22,6 +22,8 @@ export interface RouteDeps {
   readonly speech?: () => SpeechServiceLike | undefined
   /** Screen-recording permission preflight; defaults to the native helper. */
   readonly screenPermission?: () => Promise<ScreenPermissionResult>
+  /** Screen-recording permission request (prompts macOS); defaults to the native helper. */
+  readonly screenPermissionRequest?: () => Promise<ScreenPermissionResult>
 }
 
 /** Write a JSON answer. */
@@ -98,6 +100,7 @@ function openEventStream(
 /** Create the prefix handler for `/dsh-redline`. */
 export function createHandlers(deps: RouteDeps) {
   const screenPermission = deps.screenPermission ?? checkScreenPermission
+  const screenPermissionRequest = deps.screenPermissionRequest ?? requestScreenPermission
   const progressListeners = new Set<(event: ProgressEvent) => void>()
   const subscribeProgress = (listener: (event: ProgressEvent) => void): (() => void) => {
     progressListeners.add(listener)
@@ -123,6 +126,12 @@ export function createHandlers(deps: RouteDeps) {
       }
       if (req.method === 'GET' && path === `${ROUTE_PREFIX}/permission`) {
         const result = await screenPermission()
+        json(res, 200, result)
+        return
+      }
+      if (req.method === 'POST' && path === `${ROUTE_PREFIX}/permission/request`) {
+        await readJson(req)
+        const result = await screenPermissionRequest()
         json(res, 200, result)
         return
       }

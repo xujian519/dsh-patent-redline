@@ -9,7 +9,7 @@ import type { FinishCaptureResult, MarkInput } from '../shared/types'
 import { DICTIONARIES, NS } from './locales'
 import { redlineStore, type FinishedCapture } from './state'
 import {
-  beginCapture, cancelCapture, checkScreenPermission, finishCapture, markCapture, markCaptureInjected, retryCapture, subscribeProgress, undoMark, uploadChunk,
+  beginCapture, cancelCapture, checkScreenPermission, finishCapture, markCapture, markCaptureInjected, requestScreenPermission, retryCapture, subscribeProgress, undoMark, uploadChunk,
 } from './host-api'
 import { encodeWav, splitWavChunks, startMicCapture, toBase64, type MicCapture } from './audio'
 import { findDocRegion } from './doc-target'
@@ -450,6 +450,35 @@ function createActions(ctx: Context, t: (key: string) => string): RedlineActions
 
     dismissNotice() {
       redlineStore.patch({ notice: undefined })
+    },
+
+    requestPermission() {
+      const state = redlineStore.getSnapshot()
+      if (busy || state.phase !== 'idle' || state.notice?.kind !== 'screen') return
+      busy = true
+      void (async () => {
+        let granted = false
+        try {
+          const result = await requestScreenPermission()
+          if (result.granted) {
+            redlineStore.patch({ notice: undefined })
+            granted = true
+          } else {
+            const message = result.reason === undefined
+              ? t('notice.screen.requested')
+              : `${t('notice.screen.requested')}（${result.reason}）`
+            redlineStore.patch({ notice: { kind: 'screen', message } })
+            report(message)
+          }
+        } catch (error) {
+          const message = `${t('startFailed')}: ${messageOf(error)}`
+          redlineStore.patch({ notice: { kind: 'screen', message } })
+          report(message)
+        } finally {
+          busy = false
+        }
+        if (granted) actions.start(state.lastSessionId)
+      })()
     },
   }
   return actions

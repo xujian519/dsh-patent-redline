@@ -69,7 +69,9 @@
   "notice.mic.title": "Microphone permission denied",
   "notice.mic.body": "Open macOS System Settings → Privacy & Security → Microphone, enable DSH Patent, then retry.",
   "notice.screen.title": "Screen recording permission not granted",
-  "notice.screen.body": "Open System Settings → Privacy & Security → Screen Recording, enable DSH Patent or RedlineHelper, then click Retry. Recording does not start without this permission and never falls back to a keyframe-less capture.",
+  "notice.screen.body": "Click Request access first so macOS prompts for permission, then enable DSH Patent in System Settings → Privacy & Security → Screen Recording and click Retry. A rebuilt DSH Patent has a new signature and must be re-authorized; recording does not start without this permission and never falls back to a keyframe-less capture.",
+  "notice.screen.request": "Request access",
+  "notice.screen.requested": "Screen recording access requested; enable DSH Patent in System Settings, then click Retry",
   "notice.retry": "Retry",
   "screenDenied": "Screen recording permission not granted",
   "notice.dismiss": "Got it"

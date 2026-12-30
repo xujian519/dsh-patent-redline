@@ -77,14 +77,14 @@ cd dsh-patent-redline && pnpm install && pnpm build && pnpm build:helper
 dsh plugin --profile desktop-runtime add ./
 ```
 
-If `dsh` is not on your PATH, run `pnpm dsh plugin ...` inside the DSH Patent checkout; start and fully quit the desktop app before editing the `desktop-runtime` profile. The Release tarball and npm package include `lib/` and `native/macos/build/RedlineHelper` (Apple Silicon), so no local build is needed; on Intel Macs or other architectures, build the helper from source with `pnpm build:helper` before installing, or point `REDLINE_HELPER_PATH` at your own helper. On first use, grant Screen Recording and Microphone to DSH Patent in System Settings → Privacy & Security. Host changes require restarting DSH Patent; Client changes only need a page refresh.
+If `dsh` is not on your PATH, run `pnpm dsh plugin ...` inside the DSH Patent checkout; start and fully quit the desktop app before editing the `desktop-runtime` profile. The Release tarball and npm package include `lib/` and `native/macos/build/RedlineHelper` (Apple Silicon), so no local build is needed; on Intel Macs or other architectures, build the helper from source with `pnpm build:helper` before installing, or point `REDLINE_HELPER_PATH` at your own helper. On first use, grant Screen Recording and Microphone to DSH Patent in System Settings → Privacy & Security; if Screen Recording stops working after DSH Patent is rebuilt, click Request access in the Redline permission notice to trigger the system prompt, then enable DSH Patent again in System Settings. Host changes require restarting DSH Patent; Client changes only need a page refresh.
 
 ## Privacy and security boundaries
 
 - Capture packs live only under `$DSH_HOME/redline/<captureId>/` with dirs `0700` and files `0600`, written atomically via temp path + `rename`; cleanup deletes only raw capture packs, never session messages.
 - `/dsh-redline/*` routes live outside the shell `/api` channel and require `x-dsh-redline: 1` plus a same-origin `Origin` check; request body limit 4 MiB, chunk limit 2 MiB, canonical base64 only.
 - Transcription follows the DSH global `speechToText` setting (possibly cloud); the capsule and settings page show the actual provider. Use only synthetic fixtures in issues and demos and redact local paths.
-- Screen Recording permission is preflighted fail-closed: without permission no capture starts, no pack is created, and the plugin never degrades to a keyframe-less pack.
+- Screen Recording permission is preflighted fail-closed: without permission no capture starts, no pack is created, and the plugin never degrades to a keyframe-less pack; Request access in the permission notice invokes `CGRequestScreenCaptureAccess` through the helper to prompt macOS and register the current ad-hoc signature, so a rebuilt DSH Patent can be authorized again.
 
 ## Architecture
 

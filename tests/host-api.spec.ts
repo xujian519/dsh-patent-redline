@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   RedlineHostError, beginCapture, cancelCapture, checkScreenPermission, fetchSettings, finishCapture, markCapture,
-  markCaptureInjected, retryCapture, subscribeProgress, undoMark, uploadChunk,
+  markCaptureInjected, requestScreenPermission, retryCapture, subscribeProgress, undoMark, uploadChunk,
 } from '../src/client/host-api'
 import { GUARD_HEADER, ROUTE_PREFIX } from '../src/shared/http'
 import type { MarkRecord } from '../src/shared/types'
@@ -109,6 +109,20 @@ describe('host API wrappers', () => {
 
     fetchMock.mockResolvedValueOnce(new Response('oops', { status: 502 }))
     await expect(checkScreenPermission()).rejects.toThrow('host answered 502 without JSON')
+  })
+
+  it('requests screen permission through the guarded POST route', async () => {
+    installFetch()
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, granted: false, reason: '屏幕录制权限未授权' }))
+    await expect(requestScreenPermission()).resolves.toEqual({ ok: true, granted: false, reason: '屏幕录制权限未授权' })
+    const { url, init } = lastCall()
+    expect(url).toBe(`${ROUTE_PREFIX}/permission/request`)
+    expect(init?.method).toBe('POST')
+    expect(init?.headers).toEqual({ [GUARD_HEADER]: '1', 'content-type': 'application/json' })
+    expect(JSON.parse(String(init?.body))).toEqual({})
+
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: false, error: 'request failed' }))
+    await expect(requestScreenPermission()).rejects.toThrow('request failed')
   })
 
   it('fetches settings and reports refused answers', async () => {

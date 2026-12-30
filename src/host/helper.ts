@@ -71,10 +71,13 @@ export function pickAppWindow(windows: readonly ListWindow[]): ListWindow | unde
 }
 
 /**
- * Preflight the screen-recording permission through the helper.
- * Fails closed: a missing helper, non-macOS host or unreadable answer is reported as not granted.
+ * Run one permission helper command. Fails closed: a missing helper, non-macOS
+ * host or unreadable answer is reported as not granted.
  */
-export async function checkScreenPermission(): Promise<ScreenPermissionResult> {
+async function queryScreenPermission(
+  command: 'permission' | 'request-permission',
+  timeoutMs: number,
+): Promise<ScreenPermissionResult> {
   if (process.platform !== 'darwin') {
     return { ok: true, granted: false, reason: '屏幕录制抓帧仅支持 macOS' }
   }
@@ -83,7 +86,7 @@ export async function checkScreenPermission(): Promise<ScreenPermissionResult> {
     return { ok: true, granted: false, reason: '未找到 RedlineHelper（先运行 pnpm build:helper）' }
   }
   try {
-    const answer = JSON.parse(await runHelper(binary, ['permission'], 8000)) as {
+    const answer = JSON.parse(await runHelper(binary, [command], timeoutMs)) as {
       ok?: boolean; granted?: boolean; message?: string
     }
     if (answer.ok !== true) return { ok: true, granted: false, reason: answer.message ?? '无法检查屏幕录制权限' }
@@ -92,6 +95,26 @@ export async function checkScreenPermission(): Promise<ScreenPermissionResult> {
   } catch (error) {
     return { ok: true, granted: false, reason: error instanceof Error ? error.message : String(error) }
   }
+}
+
+/**
+ * Preflight the screen-recording permission through the helper without prompting.
+ * Fails closed: a missing helper, non-macOS host or unreadable answer is reported as not granted.
+ */
+export function checkScreenPermission(): Promise<ScreenPermissionResult> {
+  return queryScreenPermission('permission', 8000)
+}
+
+/**
+ * Ask macOS to prompt for screen-recording permission through the helper.
+ *
+ * Needed after an ad-hoc rebuild changes the app's CDHash: preflight alone
+ * never registers the new code signature with TCC, so the permission can never
+ * be granted again. The helper call may wait on the system alert, hence the
+ * longer timeout. Still fails closed until the user actually enables access.
+ */
+export function requestScreenPermission(): Promise<ScreenPermissionResult> {
+  return queryScreenPermission('request-permission', 60_000)
 }
 
 /** Clock samples from the two helper invocations used to map a capture timestamp onto the Host clock. */

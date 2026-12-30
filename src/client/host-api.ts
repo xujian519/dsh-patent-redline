@@ -94,6 +94,11 @@ export async function checkScreenPermission(): Promise<ScreenPermissionResult> {
   return answer
 }
 
+/** Ask macOS to prompt for screen-recording permission (needed after an ad-hoc rebuild). */
+export function requestScreenPermission(): Promise<ScreenPermissionResult> {
+  return post('/permission/request', {})
+}
+
 /** Read the current speech provider and Agent tool facts for the settings section. */
 export async function fetchSettings(): Promise<SettingsResult> {
   const response = await fetch(`${ROUTE_PREFIX}/settings`, { headers: { [GUARD_HEADER]: '1' } })

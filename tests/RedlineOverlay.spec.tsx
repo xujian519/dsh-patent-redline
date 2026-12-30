@@ -307,6 +307,13 @@ describe('finalizing progress and notices', () => {
         const title = kind === 'mic' ? (t === undefined ? '麦克风权限被拒' : 'tr:notice.mic.title') : (t === undefined ? '屏幕录制权限被拒' : 'tr:notice.screen.title')
         expect(screen.getByText(title)).toBeTruthy()
         expect(screen.getByText(`${kind} reason`)).toBeTruthy()
+        const requestLabel = t === undefined ? '请求授权' : 'tr:notice.screen.request'
+        if (kind === 'screen') {
+          fireEvent.click(screen.getByRole('button', { name: requestLabel }))
+          expect(actions.requestPermission).toHaveBeenCalledTimes(1)
+        } else {
+          expect(screen.queryByRole('button', { name: requestLabel })).toBeNull()
+        }
         fireEvent.click(screen.getByRole('button', { name: t === undefined ? '重试' : 'tr:notice.retry' }))
         expect(actions.dismissNotice).toHaveBeenCalledTimes(1)
         expect(actions.start).toHaveBeenCalledWith('last-s')

@@ -77,14 +77,14 @@ cd dsh-patent-redline && pnpm install && pnpm build && pnpm build:helper
 dsh plugin --profile desktop-runtime add ./
 ```
 
-没有全局 `dsh` 命令时，在 DSH Patent 源码目录用 `pnpm dsh plugin ...` 代替；操作 `desktop-runtime` profile 需先启动并完全退出桌面端。Release tarball 与 npm 包已包含 `lib/` 与 `native/macos/build/RedlineHelper`（Apple Silicon），安装后无需本地构建；Intel Mac 或其他架构请从源码运行 `pnpm build:helper` 后安装，或用 `REDLINE_HELPER_PATH` 指向自编 helper。首次使用按系统提示在「系统设置 → 隐私与安全性」为 DSH Patent 授予屏幕录制与麦克风权限。Host 改动需重启 DSH Patent 生效，Client 改动刷新页面即可。
+没有全局 `dsh` 命令时，在 DSH Patent 源码目录用 `pnpm dsh plugin ...` 代替；操作 `desktop-runtime` profile 需先启动并完全退出桌面端。Release tarball 与 npm 包已包含 `lib/` 与 `native/macos/build/RedlineHelper`（Apple Silicon），安装后无需本地构建；Intel Mac 或其他架构请从源码运行 `pnpm build:helper` 后安装，或用 `REDLINE_HELPER_PATH` 指向自编 helper。首次使用按系统提示在「系统设置 → 隐私与安全性」为 DSH Patent 授予屏幕录制与麦克风权限；若 DSH Patent 重新构建后屏幕录制权限失效，在红线权限提示里点「请求授权」触发系统弹窗，再到系统设置中重新允许 DSH Patent。Host 改动需重启 DSH Patent 生效，Client 改动刷新页面即可。
 
 ## 隐私与安全边界
 
 - 捕获包只写在 `$DSH_HOME/redline/<captureId>/` 内，目录 `0700`、文件 `0600`，先写临时路径再 `rename` 原子落盘；清理只删除原始捕获包，不删除会话消息。
 - `/dsh-redline/*` 路由在宿主 `/api` 通道之外，每个请求必须携带 `x-dsh-redline: 1` 并通过对同源 `Origin` 的校验；请求体上限 4 MiB、单块上限 2 MiB、块内容必须是规范 base64。
 - 转写跟随 DSH 全局 `speechToText` 设置（可能为云端），录制条与设置页显示当前实际供应商；提交 issue 或演示时请只使用合成样例并脱敏路径。
-- 屏幕录制权限采用 fail-closed 预检：未授权不会开始录制、不会创建捕获包，也不会退化为无关键帧捕获。
+- 屏幕录制权限采用 fail-closed 预检：未授权不会开始录制、不会创建捕获包，也不会退化为无关键帧捕获；权限提示里的「请求授权」通过 helper 调用 `CGRequestScreenCaptureAccess` 触发系统弹窗并登记当前 ad-hoc 签名，供重新构建后的 DSH Patent 重新授权。
 
 ## 架构
 
